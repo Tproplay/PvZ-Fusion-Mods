@@ -1,3 +1,10 @@
 <Solution>
-  <Project Path="BringBackAbyss.csproj" />
+  <Configurations>
+    <BuildType Name="Bepinex" />
+    <BuildType Name="melonloader" />
+  </Configurations>
+  <Project Path="BringBackAbyss.csproj">
+    <BuildType Solution="Bepinex|*" Project="Bepinex" />
+    <BuildType Solution="melonloader|*" Project="melonloader" />
+  </Project>
 </Solution>
