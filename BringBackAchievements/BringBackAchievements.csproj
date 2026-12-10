@@ -1,0 +1,188 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net6.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+		<RootNamespace>BringBackAchievements</RootNamespace>
+		<AssemblyName>BringBackAchievements</AssemblyName>
+		<GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+		<Configurations>melonloader;Bepinex</Configurations>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<DefineConstants>$(Configuration)</DefineConstants>
+		<NoWarn>$(NoWarn);MSB3270;CS1591;CS1572</NoWarn>
+		<DebugType>none</DebugType>
+		<DebugSymbols>false</DebugSymbols>
+		<GenerateDependencyFile>false</GenerateDependencyFile>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)' == 'melonloader'">
+		<OutputPath>bin\$(Configuration)\</OutputPath>
+		<DefineConstants>$(DefineConstants);MELONLOADER</DefineConstants>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)' == 'Bepinex'">
+		<OutputPath>bin\$(Configuration)\</OutputPath>
+		<DefineConstants>$(DefineConstants);BEPINEX</DefineConstants>
+	</PropertyGroup>
+
+	<ItemDefinitionGroup>
+		<Reference>
+			<Private>false</Private>
+		</Reference>
+	</ItemDefinitionGroup>
+
+	<PropertyGroup>
+		<RefDir>$(MSBuildThisFileDirectory)..\..\Magnetar Client\References</RefDir>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Compile Remove="UnityEditor\**" />
+		<EmbeddedResource Include="Data\achievement_ui.bundle">
+			<LogicalName>BringBackAchievements.Assets.achievement_ui.bundle</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="Data\AchievementsText_en.json">
+			<LogicalName>BringBackAchievements.Data.AchievementsText_en.json</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="Data\AchievementsText_zh.json">
+			<LogicalName>BringBackAchievements.Data.AchievementsText_zh.json</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="Data\ach_btn_normal.png">
+			<LogicalName>BringBackAchievements.Assets.ach_btn_normal.png</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="Data\ach_btn_hover.png">
+			<LogicalName>BringBackAchievements.Assets.ach_btn_hover.png</LogicalName>
+		</EmbeddedResource>
+		<Reference Include="0Harmony">
+			<HintPath>$(RefDir)\Melonloader\0Harmony.dll</HintPath>
+		</Reference>
+	</ItemGroup>
+
+	<!-- MelonLoader References -->
+	<ItemGroup Condition="'$(Configuration)' == 'melonloader'">
+		<Reference Include="MelonLoader">
+			<HintPath>$(RefDir)\Melonloader\MelonLoader.dll</HintPath>
+		</Reference>
+		<Reference Include="Il2CppInterop.Common">
+			<HintPath>$(RefDir)\Melonloader\Il2CppInterop.Common.dll</HintPath>
+		</Reference>
+		<Reference Include="Il2CppInterop.Runtime">
+			<HintPath>$(RefDir)\Melonloader\Il2CppInterop.Runtime.dll</HintPath>
+		</Reference>
+		<Reference Include="Assembly-CSharp">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\Assembly-CSharp.dll</HintPath>
+		</Reference>
+		<Reference Include="Il2Cppmscorlib">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\Il2Cppmscorlib.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\UnityEngine.dll</HintPath>
+		</Reference>
+		<Reference Include="Unity.TextMeshPro">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\Unity.TextMeshPro.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.AnimationModule">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\UnityEngine.AnimationModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.AssetBundleModule">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\UnityEngine.AssetBundleModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.CoreModule">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\UnityEngine.CoreModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.IMGUIModule">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\UnityEngine.IMGUIModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.InputLegacyModule">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\UnityEngine.InputLegacyModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.ParticleSystemModule">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\UnityEngine.ParticleSystemModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.Physics2DModule">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\UnityEngine.Physics2DModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.TextRenderingModule">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\UnityEngine.TextRenderingModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.UI">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\UnityEngine.UI.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.UIModule">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\UnityEngine.UIModule.dll</HintPath>
+		</Reference>
+		<Reference Include="Il2CppUniTask">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\Il2CppUniTask.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.ImageConversionModule">
+			<HintPath>$(RefDir)\Melonloader\Il2Cpp\UnityEngine.ImageConversionModule.dll</HintPath>
+		</Reference>
+	</ItemGroup>
+
+	<!-- BepInEx References -->
+	<ItemGroup Condition="'$(Configuration)' == 'Bepinex'">
+		<Reference Include="BepInEx.Core">
+			<HintPath>$(RefDir)\Bepinex\BepInEx.Core.dll</HintPath>
+		</Reference>
+		<Reference Include="BepInEx.Unity.IL2CPP">
+			<HintPath>$(RefDir)\Bepinex\BepInEx.Unity.IL2CPP.dll</HintPath>
+		</Reference>
+		<Reference Include="Il2CppInterop.Runtime">
+			<HintPath>$(RefDir)\Bepinex\Il2CppInterop.Runtime.dll</HintPath>
+		</Reference>
+		<Reference Include="Assembly-CSharp">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\Assembly-CSharp.dll</HintPath>
+		</Reference>
+		<Reference Include="Il2Cppmscorlib">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\Il2Cppmscorlib.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\UnityEngine.dll</HintPath>
+		</Reference>
+		<Reference Include="Unity.TextMeshPro">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\Unity.TextMeshPro.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.AnimationModule">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\UnityEngine.AnimationModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.AssetBundleModule">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\UnityEngine.AssetBundleModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.CoreModule">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\UnityEngine.CoreModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.IMGUIModule">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\UnityEngine.IMGUIModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.InputLegacyModule">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\UnityEngine.InputLegacyModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.ParticleSystemModule">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\UnityEngine.ParticleSystemModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.Physics2DModule">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\UnityEngine.Physics2DModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.TextRenderingModule">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\UnityEngine.TextRenderingModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.UI">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\UnityEngine.UI.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.UIModule">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\UnityEngine.UIModule.dll</HintPath>
+		</Reference>
+		<Reference Include="UniTask">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\UniTask.dll</HintPath>
+		</Reference>
+		<Reference Include="UnityEngine.ImageConversionModule">
+			<HintPath>$(RefDir)\Bepinex\Il2Cpp\UnityEngine.ImageConversionModule.dll</HintPath>
+		</Reference>
+	</ItemGroup>
+
+</Project>
