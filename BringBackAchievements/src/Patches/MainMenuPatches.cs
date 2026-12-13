@@ -57,7 +57,7 @@ public static class MainMenuStartPatch
             AchievementLocalization.DetectLanguage(__instance.gameObject);
             AchievementUIRegistry.RegisterAll();
             AchievementAssetLoader.EnsureLoaded();
-            AchievementLocalization.Preload();
+            AchievementManifest.EnsureLoaded();
             AchievementUIRegistry.GetGameFont();
 
             if (__instance.gameObject.name.Contains("travel", StringComparison.OrdinalIgnoreCase))

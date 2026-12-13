@@ -13,10 +13,19 @@ public static class AchievementUIRegistry
 {
     private static bool _registered;
     private static TMP_FontAsset? _cachedGameFont;
+    private static TMP_FontAsset? _cachedEnglishFont;
     private static GameObject? _activeMenuObj;
     private static GameObject? _hiddenMainMenuObj;
 
     public static bool IsMenuOpen => _activeMenuObj != null && _activeMenuObj.activeSelf;
+
+    public static void RefreshMenuIfOpen()
+    {
+        if (_activeMenuObj != null && _activeMenuObj.activeSelf)
+        {
+            _activeMenuObj.GetComponent<AchievementMenu>()?.RefreshAllClips();
+        }
+    }
 
     public static void RegisterAll()
     {
@@ -79,9 +88,37 @@ public static class AchievementUIRegistry
         return null;
     }
 
+    public static TMP_FontAsset? GetEnglishFont()
+    {
+        if (_cachedEnglishFont != null) return _cachedEnglishFont;
+
+        try
+        {
+            var allFonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
+            if (allFonts != null)
+            {
+                foreach (var f in allFonts)
+                {
+                    if (f == null || string.IsNullOrEmpty(f.name)) continue;
+                    if (f.name.Contains("English", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _cachedEnglishFont = f;
+                        return _cachedEnglishFont;
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Core.LogWarning($"GetEnglishFont fallback to game font: {ex.Message}");
+        }
+
+        return GetGameFont();
+    }
+
     public static void ApplyGameFont(GameObject root)
     {
-        var font = GetGameFont();
+        var font = AchievementLocalization.IsEnglish ? GetEnglishFont() : GetGameFont();
         if (font == null) return;
 
         foreach (var tmp in root.GetComponentsInChildren<TextMeshProUGUI>(true))

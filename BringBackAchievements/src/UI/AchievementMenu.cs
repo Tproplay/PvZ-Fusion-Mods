@@ -10,8 +10,7 @@ public class AchievementMenu : MonoBehaviour
 {
     public AchievementMenu(IntPtr ptr) : base(ptr) { }
 
-    private GameObject? _defaultPage;
-    private GameObject? _challengePage;
+    private readonly Dictionary<string, GameObject> _pages = new(StringComparer.OrdinalIgnoreCase);
     private Transform? _activePage;
     private readonly List<AchievementClip> _clips = new();
 
@@ -23,7 +22,6 @@ public class AchievementMenu : MonoBehaviour
 
     private void Awake()
     {
-        // Disable raycastTarget on decorative graphics (Lines, Introduce, etc.) to eliminate UI raycast lag
         foreach (var g in GetComponentsInChildren<Graphic>(true))
         {
             if (g != null) g.raycastTarget = false;
@@ -33,7 +31,6 @@ public class AchievementMenu : MonoBehaviour
             if (col != null) Destroy(col);
         }
 
-        // Full-screen raycast blocker on root
         var blockerImg = GetComponent<Image>() ?? gameObject.AddComponent<Image>();
         blockerImg.color = new Color(0f, 0f, 0f, 0f);
         blockerImg.raycastTarget = true;
@@ -54,21 +51,7 @@ public class AchievementMenu : MonoBehaviour
             var maskImg = maskTf.GetComponent<Image>();
             if (maskImg != null) maskImg.enabled = true;
 
-            _defaultPage = maskTf.Find("Achievements")?.gameObject;
-            _challengePage = maskTf.Find("Achievements_1")?.gameObject;
-        }
-
-        if (_defaultPage != null)
-        {
-            _defaultPage.SetActive(true);
-            _activePage = _defaultPage.transform;
-            BindClipsInPage(_defaultPage.transform);
-        }
-
-        if (_challengePage != null)
-        {
-            _challengePage.SetActive(false);
-            BindClipsInPage(_challengePage.transform);
+            RegisterCategoryPages(maskTf);
         }
 
         AchievementUIRegistry.BindButton(transform, "Goback", () =>
@@ -76,17 +59,65 @@ public class AchievementMenu : MonoBehaviour
             AchievementUIRegistry.CloseMenu();
         }, playHoverSound: false, clickSoundId: 29);
 
-        AchievementUIRegistry.BindButton(transform, "Main", () =>
+        foreach (var category in AchievementManifest.Categories)
         {
-            SwitchPage(_defaultPage);
-        }, playHoverSound: false, clickSoundId: 29);
+            string cat = category;
+            var tabTf = FindCategoryButton(cat);
+            if (tabTf == null) continue;
 
-        AchievementUIRegistry.BindButton(transform, "Challenge", () =>
+            AchievementUIRegistry.BindButton(transform, tabTf.name, () =>
+            {
+                SwitchCategory(cat);
+            }, playHoverSound: false, clickSoundId: 29);
+        }
+
+        if (_pages.Count > 0)
         {
-            SwitchPage(_challengePage);
-        }, playHoverSound: false, clickSoundId: 29);
+            string first = _pages.ContainsKey("Adventure") ? "Adventure" : new List<string>(_pages.Keys)[0];
+            SwitchCategory(first);
+        }
 
         TranslateStaticLabels();
+    }
+
+    private void RegisterCategoryPages(Transform maskTf)
+    {
+        _pages.Clear();
+        foreach (var category in AchievementManifest.Categories)
+        {
+            var pageTf = maskTf.Find(category);
+            if (pageTf == null && string.Equals(category, "Adventure", StringComparison.OrdinalIgnoreCase))
+                pageTf = maskTf.Find("Achievements");
+            if (pageTf == null && string.Equals(category, "Challenge", StringComparison.OrdinalIgnoreCase))
+                pageTf = maskTf.Find("Achievements_1");
+
+            if (pageTf == null) continue;
+
+            _pages[category] = pageTf.gameObject;
+            pageTf.gameObject.SetActive(false);
+            BindClipsInPage(pageTf);
+        }
+
+        // Also deactivate any legacy pages not mapped to a category
+        for (int i = 0; i < maskTf.childCount; i++)
+        {
+            var child = maskTf.GetChild(i).gameObject;
+            bool mapped = false;
+            foreach (var p in _pages.Values)
+            {
+                if (p == child) { mapped = true; break; }
+            }
+            if (!mapped) child.SetActive(false);
+        }
+    }
+
+    private Transform? FindCategoryButton(string category)
+    {
+        var direct = AchievementUIRegistry.FindDeep(transform, category);
+        if (direct != null) return direct;
+        if (string.Equals(category, "Adventure", StringComparison.OrdinalIgnoreCase))
+            return AchievementUIRegistry.FindDeep(transform, "Main");
+        return null;
     }
 
     private void TranslateStaticLabels()
@@ -97,22 +128,27 @@ public class AchievementMenu : MonoBehaviour
 
         if (AchievementLocalization.IsEnglish)
         {
-            if (title != null) AchievementUIRegistry.SetAllTexts(title, "Achievements");
-            if (shadow != null) AchievementUIRegistry.SetAllTexts(shadow, "Achievements");
+            string windowTitle = AchievementLocalization.GetWindowTitle();
+            if (title != null) AchievementUIRegistry.SetAllTexts(title, windowTitle);
+            if (shadow != null) AchievementUIRegistry.SetAllTexts(shadow, windowTitle);
 
             var back = AchievementUIRegistry.FindDeep(transform, "Goback");
-            if (back != null) AchievementUIRegistry.SetAllTexts(back, "Back");
-
-            var main = AchievementUIRegistry.FindDeep(transform, "Main");
-            if (main != null) AchievementUIRegistry.SetAllTexts(main, "Normal");
-
-            var challenge = AchievementUIRegistry.FindDeep(transform, "Challenge");
-            if (challenge != null) AchievementUIRegistry.SetAllTexts(challenge, "Challenge");
+            if (back != null) AchievementUIRegistry.SetAllTexts(back, AchievementLocalization.GetBackLabel());
         }
         else
         {
             if (title != null) AchievementUIRegistry.SetAllTexts(title, "成就");
             if (shadow != null) AchievementUIRegistry.SetAllTexts(shadow, "成就");
+
+            var back = AchievementUIRegistry.FindDeep(transform, "Goback");
+            if (back != null) AchievementUIRegistry.SetAllTexts(back, "返回");
+        }
+
+        foreach (var category in AchievementManifest.Categories)
+        {
+            var btn = FindCategoryButton(category);
+            if (btn != null)
+                AchievementUIRegistry.SetAllTexts(btn, AchievementLocalization.GetCategoryLabel(category));
         }
     }
 
@@ -120,7 +156,7 @@ public class AchievementMenu : MonoBehaviour
     {
         int count = 0;
         BindClipsRecursive(pageRoot, ref count);
-        Core.LogInfo($"Bound {count} achievement clips in '{pageRoot.name}' (IsEnglish={AchievementLocalization.IsEnglish}).");
+        Core.LogInfo($"Bound {count} custom achievement clips in '{pageRoot.name}' (IsEnglish={AchievementLocalization.IsEnglish}).");
     }
 
     private void BindClipsRecursive(Transform parent, ref int count)
@@ -128,10 +164,10 @@ public class AchievementMenu : MonoBehaviour
         for (int i = 0; i < parent.childCount; i++)
         {
             var child = parent.GetChild(i);
-            if (TryResolveClipAchievement(child, parent, out var ach))
+            if (AchievementManifest.TryGet(child.name, out var def))
             {
                 var clip = child.GetComponent<AchievementClip>() ?? child.gameObject.AddComponent<AchievementClip>();
-                clip.Bind(ach);
+                clip.Bind(def.id);
                 _clips.Add(clip);
                 count++;
                 continue;
@@ -140,35 +176,15 @@ public class AchievementMenu : MonoBehaviour
         }
     }
 
-    private static bool TryResolveClipAchievement(Transform child, Transform parent, out Achievement ach)
+    private void SwitchCategory(string category)
     {
-        switch (child.name)
-        {
-            case "SuperCherryShooter_1": ach = Achievement.UltimateGatling; return true;
-            case "Jackson": ach = Achievement.JacksonZombie; return true;
-            case "HypnoEmp": ach = Achievement.HypnoEmperor; return true;
-            case "HypnoEmp_1": ach = Achievement.SuperFume; return true;
-            case "HypnoEmp_2": ach = Achievement.UltimateFume; return true;
-            case "HypnoEmp_3": ach = Achievement.UltimteGloom; return true;
-            case "CattailLour": ach = Achievement.Cattailour; return true;
-        }
+        if (!_pages.TryGetValue(category, out var target))
+            return;
 
-        if (Enum.TryParse<Achievement>(child.name, ignoreCase: true, out ach))
-        {
-            if (ach == Achievement.Welcome && parent.name == "Achievements_1")
-                ach = Achievement.WelcomeChallenge;
-            return true;
-        }
+        foreach (var kv in _pages)
+            kv.Value.SetActive(kv.Value == target);
 
-        return false;
-    }
-
-    private void SwitchPage(GameObject? page)
-    {
-        if (page == null) return;
-        if (_defaultPage != null) _defaultPage.SetActive(_defaultPage == page);
-        if (_challengePage != null) _challengePage.SetActive(_challengePage == page);
-        _activePage = page.transform;
+        _activePage = target.transform;
     }
 
     public void RefreshAllClips()
@@ -176,7 +192,7 @@ public class AchievementMenu : MonoBehaviour
         foreach (var clip in _clips)
         {
             if (clip != null)
-                clip.RefreshUnlockedState();
+                clip.RefreshState();
         }
     }
 

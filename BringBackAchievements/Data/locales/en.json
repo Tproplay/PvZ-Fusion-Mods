@@ -1,0 +1,49 @@
+﻿{
+  "ui": {
+    "windowTitle": "Achievements",
+    "back": "Back",
+    "unlockedBanner": "Achievement Unlocked: ",
+    "lockedTitle": "???",
+    "lockedDescription": "Unlock the previous achievement first.",
+    "categories": {
+      "Adventure": "Adventure",
+      "Odyssey": "Odyssey",
+      "Challenge": "Challenge",
+      "Hardcore": "Hardcore"
+    }
+  },
+  "achievements": {
+    "adv_welcome": {
+      "title": "Welcome to PvZ Fusion",
+      "description": "Start your journey in PvZ Fusion.\nGet this achivement by starting a level."
+    },
+    "adv_first_fusion": {
+      "title": "Fused into One?",
+      "description": "Fuse a Peashooter onto a Sunflower"
+    },
+    "adv_repeater": {
+      "title": "Getting an Upgrade",
+      "description": "Fuse a Repeater"
+    },
+    "adv_gatling_pea": {
+      "title": "Fully Upgraded",
+      "description": "Fuse a Gatling Pea"
+    },
+    "adv_wallnut": {
+      "title": "Defense",
+      "description": "Unlock Wall-nut"
+    },
+    "adv_peanut": {
+      "title": "It Shoots!",
+      "description": "Fuse a Peashooter with a Wall-nut"
+    },
+    "adv_big_wallnut": {
+      "title": "Bowling",
+      "description": "Fuse two Wall-nuts"
+    },
+    "adv_sunnut": {
+      "title": "It Helps Economy!",
+      "description": "Fuse a Wall-nut and a Sunflower"
+    }
+  }
+}

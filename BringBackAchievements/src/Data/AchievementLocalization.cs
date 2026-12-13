@@ -3,29 +3,49 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
+using UnityEngine;
 
 namespace BringBackAchievements.Data;
 
 public static class AchievementLocalization
 {
-    private sealed class AchievementJsonEntry
+    private sealed class LocaleAchEntry
     {
-        public int achievement { get; set; }
-        public string Name { get; set; } = "";
-        public string Text { get; set; } = "";
+        public string title { get; set; } = "";
+        public string description { get; set; } = "";
     }
 
-    private static readonly Dictionary<Achievement, (string Desc, string Title)> _enEntries = new();
-    private static readonly Dictionary<Achievement, (string Desc, string Title)> _zhEntries = new();
+    private sealed class LocaleUiSection
+    {
+        public string windowTitle { get; set; } = "Achievements";
+        public string back { get; set; } = "Back";
+        public string unlockedBanner { get; set; } = "Achievement Unlocked: ";
+        public string lockedTitle { get; set; } = "???";
+        public string lockedDescription { get; set; } = "Unlock the previous achievement first.";
+        public Dictionary<string, string> categories { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private sealed class LocalePayload
+    {
+        public LocaleUiSection ui { get; set; } = new();
+        public Dictionary<string, LocaleAchEntry> achievements { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static readonly Dictionary<string, LocalePayload> _locales = new(StringComparer.OrdinalIgnoreCase);
     private static bool _loaded;
 
-    public static bool IsEnglish { get; set; } = true;
+    public static string CurrentLanguage { get; set; } = "en";
 
-    public static void DetectLanguage(UnityEngine.GameObject? mainMenuObj)
+    public static bool IsEnglish
+    {
+        get => string.Equals(CurrentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+        set => CurrentLanguage = value ? "en" : "zh";
+    }
+
+    public static void DetectLanguage(GameObject? mainMenuObj)
     {
         if (mainMenuObj == null) return;
 
-        // Check core menu buttons specifically first; they are translated in English builds
         string[] probeNames = { "Options", "Help", "Almanac", "Advanture", "Games", "Survival" };
         foreach (string probe in probeNames)
         {
@@ -38,12 +58,12 @@ public static class AchievementLocalization
                 {
                     if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))
                     {
-                        IsEnglish = true;
+                        CurrentLanguage = "en";
                         return;
                     }
                     if (c >= 0x4E00 && c <= 0x9FFF)
                     {
-                        IsEnglish = false;
+                        CurrentLanguage = "zh";
                         return;
                     }
                 }
@@ -51,65 +71,104 @@ public static class AchievementLocalization
         }
     }
 
-    public static void Preload()
+    public static void EnsureLoaded()
     {
         if (_loaded) return;
         _loaded = true;
-        LoadEmbedded("BringBackAchievements.Data.AchievementsText_en.json", _enEntries);
-        LoadEmbedded("BringBackAchievements.Data.AchievementsText_zh.json", _zhEntries);
+
+        LoadEmbedded("en", "BringBackAchievements.Data.locales.en.json");
+        LoadExternalLocales();
     }
 
-    private static void LoadEmbedded(string resourceName, Dictionary<Achievement, (string Desc, string Title)> target)
+    private static LocalePayload GetActivePayload()
+    {
+        EnsureLoaded();
+        if (_locales.TryGetValue(CurrentLanguage, out var active))
+            return active;
+        if (_locales.TryGetValue("en", out var en))
+            return en;
+        return new LocalePayload();
+    }
+
+    private static void LoadEmbedded(string langCode, string resourceName)
     {
         try
         {
             var asm = Assembly.GetExecutingAssembly();
             using var stream = asm.GetManifestResourceStream(resourceName);
-            if (stream == null)
-            {
-                Core.LogWarning($"Embedded resource not found: {resourceName}");
-                return;
-            }
+            if (stream == null) return;
             using var reader = new StreamReader(stream);
-            string json = reader.ReadToEnd();
-            var parsed = JsonSerializer.Deserialize<Dictionary<string, AchievementJsonEntry>>(json);
-            if (parsed == null) return;
+            ParseAndStore(langCode, reader.ReadToEnd());
+        }
+        catch (Exception ex)
+        {
+            Core.LogWarning($"Failed to load embedded locale '{langCode}': {ex.Message}");
+        }
+    }
 
-            foreach (var kv in parsed)
+    private static void LoadExternalLocales()
+    {
+        try
+        {
+            string? modDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+            if (string.IsNullOrEmpty(modDir)) return;
+            string localesDir = Path.Combine(modDir, "locales");
+            if (!Directory.Exists(localesDir)) return;
+
+            foreach (string file in Directory.GetFiles(localesDir, "*.json"))
             {
-                var ach = (Achievement)kv.Value.achievement;
-                target[ach] = (kv.Value.Name ?? "", kv.Value.Text ?? "");
+                string langCode = Path.GetFileNameWithoutExtension(file);
+                ParseAndStore(langCode, File.ReadAllText(file));
+                Core.LogInfo($"Loaded external locale: {langCode} ({file})");
             }
         }
         catch (Exception ex)
         {
-            Core.LogError($"Failed to load {resourceName}: {ex.Message}");
+            Core.LogWarning($"Failed to scan external locales folder: {ex.Message}");
         }
     }
 
-    public static bool TryGetEntry(Achievement achievement, out string title, out string description)
+    private static void ParseAndStore(string langCode, string json)
     {
-        Preload();
-        var dict = IsEnglish ? _enEntries : _zhEntries;
-        if (dict.TryGetValue(achievement, out var entry))
+        var payload = JsonSerializer.Deserialize<LocalePayload>(json, new JsonSerializerOptions
         {
-            title = entry.Title;
-            description = entry.Desc;
+            PropertyNameCaseInsensitive = true
+        });
+        if (payload != null)
+            _locales[langCode] = payload;
+    }
+
+    public static bool TryGetEntry(string id, out string title, out string description)
+    {
+        var active = GetActivePayload();
+        if (active.achievements.TryGetValue(id, out var entry))
+        {
+            title = entry.title;
+            description = entry.description;
             return true;
         }
-        if (_enEntries.TryGetValue(achievement, out var fallback))
+        if (_locales.TryGetValue("en", out var fallback) && fallback.achievements.TryGetValue(id, out var fb))
         {
-            title = fallback.Title;
-            description = fallback.Desc;
+            title = fb.title;
+            description = fb.description;
             return true;
         }
-        title = achievement.ToString();
+        title = id;
         description = "";
         return false;
     }
 
-    public static string GetUnlockedBannerPrefix()
+    public static string GetWindowTitle() => GetActivePayload().ui.windowTitle;
+    public static string GetBackLabel() => GetActivePayload().ui.back;
+    public static string GetLockedTitle() => GetActivePayload().ui.lockedTitle;
+    public static string GetLockedDescription() => GetActivePayload().ui.lockedDescription;
+    public static string GetUnlockedBannerPrefix() => GetActivePayload().ui.unlockedBanner;
+
+    public static string GetCategoryLabel(string category)
     {
-        return IsEnglish ? "Achievement Unlocked: " : "解锁成就：";
+        var cats = GetActivePayload().ui.categories;
+        if (cats != null && cats.TryGetValue(category, out var label) && !string.IsNullOrEmpty(label))
+            return label;
+        return category;
     }
 }

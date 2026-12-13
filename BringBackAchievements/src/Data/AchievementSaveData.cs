@@ -9,7 +9,7 @@ public static class AchievementSaveData
 {
     private sealed class SavePayload
     {
-        public List<int> Unlocked { get; set; } = new();
+        public List<string> Unlocked { get; set; } = new();
     }
 
     private static string SaveFilePath
@@ -22,11 +22,11 @@ public static class AchievementSaveData
                 "PlantsVsZombiesRH");
             if (!Directory.Exists(dir))
                 dir = AppContext.BaseDirectory;
-            return Path.Combine(dir, "BringBackAchievements.json");
+            return Path.Combine(dir, "CustomAchievements.json");
         }
     }
 
-    public static void Load(HashSet<Achievement> target)
+    public static void Load(HashSet<string> target)
     {
         target.Clear();
         try
@@ -38,16 +38,19 @@ public static class AchievementSaveData
             var payload = JsonSerializer.Deserialize<SavePayload>(json);
             if (payload?.Unlocked == null) return;
 
-            foreach (int id in payload.Unlocked)
-                target.Add((Achievement)id);
+            foreach (string id in payload.Unlocked)
+            {
+                if (!string.IsNullOrWhiteSpace(id))
+                    target.Add(id);
+            }
         }
         catch (Exception ex)
         {
-            Core.LogError($"Failed to load achievements save: {ex.Message}");
+            Core.LogError($"Failed to load custom achievements save: {ex.Message}");
         }
     }
 
-    public static void Save(HashSet<Achievement> unlocked)
+    public static void Save(HashSet<string> unlocked)
     {
         try
         {
@@ -57,15 +60,15 @@ public static class AchievementSaveData
                 Directory.CreateDirectory(dir);
 
             var payload = new SavePayload();
-            foreach (var ach in unlocked)
-                payload.Unlocked.Add((int)ach);
+            foreach (string id in unlocked)
+                payload.Unlocked.Add(id);
 
             string json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(path, json);
         }
         catch (Exception ex)
         {
-            Core.LogError($"Failed to save achievements: {ex.Message}");
+            Core.LogError($"Failed to save custom achievements: {ex.Message}");
         }
     }
 }

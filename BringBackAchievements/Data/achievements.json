@@ -1,0 +1,81 @@
+﻿{
+  "categories": [
+    "Adventure",
+    "Odyssey",
+    "Challenge",
+    "Hardcore"
+  ],
+  "achievements": [
+    {
+      "id": "adv_welcome",
+      "category": "Adventure",
+      "requires": [],
+      "trigger": {
+        "type": "board_start"
+      }
+    },
+    {
+      "id": "adv_first_fusion",
+      "category": "Adventure",
+      "requires": ["adv_welcome"],
+      "trigger": {
+        "type": "plant_created",
+        "plants": ["PeaSunFlower"]
+      }
+    },
+    {
+      "id": "adv_repeater",
+      "category": "Adventure",
+      "requires": ["adv_first_fusion"],
+      "trigger": {
+        "type": "plant_created",
+        "plants": ["DoubleShooter"]
+      }
+    },
+    {
+      "id": "adv_gatling_pea",
+      "category": "Adventure",
+      "requires": ["adv_repeater"],
+      "trigger": {
+        "type": "plant_created",
+        "plants": ["GatlingPea"]
+      }
+    },
+    {
+      "id": "adv_wallnut",
+      "category": "Adventure",
+      "requires": ["adv_first_fusion"],
+      "trigger": {
+        "type": "plant_created",
+        "plants": ["WallNut"]
+      }
+    },
+    {
+      "id": "adv_peanut",
+      "category": "Adventure",
+      "requires": ["adv_wallnut"],
+      "trigger": {
+        "type": "plant_created",
+        "plants": ["PeaNut"]
+      }
+    },
+    {
+      "id": "adv_big_wallnut",
+      "category": "Adventure",
+      "requires": ["adv_wallnut"],
+      "trigger": {
+        "type": "plant_created",
+        "plants": ["TallNut", "BigWallNut"]
+      }
+    },
+    {
+      "id": "adv_sunnut",
+      "category": "Adventure",
+      "requires": ["adv_wallnut"],
+      "trigger": {
+        "type": "plant_created",
+        "plants": ["SunNut"]
+      }
+    }
+  ]
+}

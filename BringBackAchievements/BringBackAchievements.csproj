@@ -46,11 +46,11 @@
 		<EmbeddedResource Include="Data\achievement_ui.bundle">
 			<LogicalName>BringBackAchievements.Assets.achievement_ui.bundle</LogicalName>
 		</EmbeddedResource>
-		<EmbeddedResource Include="Data\AchievementsText_en.json">
-			<LogicalName>BringBackAchievements.Data.AchievementsText_en.json</LogicalName>
+		<EmbeddedResource Include="Data\achievements.json">
+			<LogicalName>BringBackAchievements.Data.achievements.json</LogicalName>
 		</EmbeddedResource>
-		<EmbeddedResource Include="Data\AchievementsText_zh.json">
-			<LogicalName>BringBackAchievements.Data.AchievementsText_zh.json</LogicalName>
+		<EmbeddedResource Include="Data\locales\en.json">
+			<LogicalName>BringBackAchievements.Data.locales.en.json</LogicalName>
 		</EmbeddedResource>
 		<EmbeddedResource Include="Data\ach_btn_normal.png">
 			<LogicalName>BringBackAchievements.Assets.ach_btn_normal.png</LogicalName>
