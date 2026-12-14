@@ -74,6 +74,7 @@ public class AbyssSeasonMenu : MonoBehaviour
             if (firstBtns != null)
             {
                 Transform? templateCard = null;
+                Vector2? secondSlotPos = null;
                 for (int i = 0; i < firstBtns.childCount; i++)
                 {
                     var btnObj = firstBtns.GetChild(i);
@@ -85,6 +86,9 @@ public class AbyssSeasonMenu : MonoBehaviour
                     }
                     else
                     {
+                        if (secondSlotPos == null && templateCard != null)
+                            secondSlotPos = btnObj.GetComponent<RectTransform>()?.anchoredPosition;
+
                         btnObj.gameObject.SetActive(false);
                         UnityEngine.Object.Destroy(btnObj.gameObject);
                     }
@@ -97,6 +101,14 @@ public class AbyssSeasonMenu : MonoBehaviour
                     s2Go.name = "Season2";
                     s2Go.transform.SetSiblingIndex(templateCard.GetSiblingIndex() + 1);
                     s2Go.SetActive(true);
+
+                    var s1Rect = templateCard.GetComponent<RectTransform>();
+                    var s2Rect = s2Go.GetComponent<RectTransform>();
+                    if (s1Rect != null && s2Rect != null)
+                    {
+                        s2Rect.anchoredPosition = secondSlotPos
+                            ?? new Vector2(s1Rect.anchoredPosition.x + 150f, s1Rect.anchoredPosition.y);
+                    }
 
                     SetupSeasonCard(templateCard, firstBtns, "Season 1", "S1赛季", OpenSeason1);
                     SetupSeasonCard(s2Go.transform, firstBtns, "Season 2", "S2赛季", OpenSeason2);

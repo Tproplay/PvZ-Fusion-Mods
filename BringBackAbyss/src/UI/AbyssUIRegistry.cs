@@ -207,16 +207,22 @@ public static class AbyssUIRegistry
         {
             if (!_mainMenuWasDestroyed)
             {
-                var mainMenuGo = GameObject.Find("MainMenu(Clone)");
-                if (mainMenuGo == null)
-                {
-                    var mainMenu = UnityEngine.Object.FindObjectOfType<MainMenu>();
-                    if (mainMenu != null) mainMenuGo = mainMenu.gameObject;
-                }
+                bool hadMainMenu = GameObject.Find("MainMenu(Clone)") != null
+                    || UnityEngine.Object.FindObjectOfType<MainMenu>() != null;
 
-                if (mainMenuGo != null)
+                if (hadMainMenu)
                 {
-                    UnityEngine.Object.Destroy(mainMenuGo);
+                    GameAPP.UIManager?.PopAll();
+
+                    var leftover = GameObject.Find("MainMenu(Clone)");
+                    if (leftover == null)
+                    {
+                        var mainMenu = UnityEngine.Object.FindObjectOfType<MainMenu>();
+                        if (mainMenu != null) leftover = mainMenu.gameObject;
+                    }
+                    if (leftover != null)
+                        UnityEngine.Object.Destroy(leftover);
+
                     _mainMenuWasDestroyed = true;
                 }
             }
@@ -225,6 +231,8 @@ public static class AbyssUIRegistry
         {
             _mainMenuWasDestroyed = false;
             UIMgr.EnterMainMenu();
+            if (GameObject.Find("MainMenu(Clone)") == null && UnityEngine.Object.FindObjectOfType<MainMenu>() == null)
+                GameAPP.UIManager?.Push(UIType.MainMenu);
         }
     }
 
