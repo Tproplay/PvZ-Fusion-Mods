@@ -365,3 +365,6 @@ FodyWeavers.xsd
 # BringBackAchievements local artifacts and backups
 BringBackAchievements/Data/Artifacts/
 BringBackAchievements/Old Version/
+
+# Research files
+Research/
