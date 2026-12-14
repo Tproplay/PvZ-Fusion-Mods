@@ -12,9 +12,57 @@ public class OldAbyssEnterButton : MonoBehaviour
 {
     public OldAbyssEnterButton(IntPtr ptr) : base(ptr) { }
 
-    private void OnMouseUpAsButton()
+    private Button? _button;
+    private CanvasGroup? _canvasGroup;
+    private MainMenu? _mainMenu;
+    private bool _isBlocked;
+
+    public bool IsBlocked => _isBlocked;
+
+    [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp]
+    public void Init(Button button, CanvasGroup canvasGroup, MainMenu mainMenu)
     {
-        AbyssUIRegistry.OpenMenu("AbyssMenu");
+        _button = button;
+        _canvasGroup = canvasGroup;
+        _mainMenu = mainMenu;
+        _isBlocked = false;
+        UpdatePopupBlockState();
+    }
+
+    private void Update()
+    {
+        UpdatePopupBlockState();
+    }
+
+    private static bool IsBlockingPopupActive(MainMenu? mainMenu)
+    {
+        if (mainMenu != null && !mainMenu.Interactable)
+            return true;
+
+        var canvasUp = GameAPP.canvasUp != null ? GameAPP.canvasUp.transform : null;
+        if (canvasUp == null) return false;
+
+        var notice = canvasUp.Find("NoticePauseMenu(Clone)");
+        if (notice != null && notice.gameObject.activeInHierarchy) return true;
+
+        var pause = canvasUp.Find("PauseMenu_mainMenu(Clone)");
+        if (pause != null && pause.gameObject.activeInHierarchy) return true;
+
+        return false;
+    }
+
+    private void UpdatePopupBlockState()
+    {
+        bool blocked = IsBlockingPopupActive(_mainMenu);
+        if (blocked == _isBlocked) return;
+        _isBlocked = blocked;
+
+        if (_button != null) _button.interactable = !blocked;
+        if (_canvasGroup != null)
+        {
+            _canvasGroup.interactable = !blocked;
+            _canvasGroup.blocksRaycasts = !blocked;
+        }
     }
 }
 
@@ -97,10 +145,17 @@ public static class MainMenuStartPatch
 
             var btn = btnObj.AddComponent<Button>();
             btn.targetGraphic = img;
-            btn.colors = ColorBlock.defaultColorBlock;
+            var colors = ColorBlock.defaultColorBlock;
+            colors.disabledColor = Color.white;
+            btn.colors = colors;
             btn.interactable = true;
+
+            var enterComp = btnObj.AddComponent<OldAbyssEnterButton>();
+            enterComp.Init(btn, cg, __instance);
+
             btn.onClick.AddListener((Action)(() =>
             {
+                if (enterComp != null && enterComp.IsBlocked) return;
                 AbyssUIRegistry.OpenMenu("AbyssSeasonMenu");
             }));
 
@@ -122,6 +177,7 @@ public static class MainMenuStartPatch
             };
             enterEntry.callback.AddListener((Action<UnityEngine.EventSystems.BaseEventData>)(_ =>
             {
+                if (enterComp != null && enterComp.IsBlocked) return;
                 GameAPP.PlaySound(27, 0.5f, 1f); // Bleep
             }));
             trigger.triggers.Add(enterEntry);
@@ -132,6 +188,7 @@ public static class MainMenuStartPatch
             };
             downEntry.callback.AddListener((Action<UnityEngine.EventSystems.BaseEventData>)(_ =>
             {
+                if (enterComp != null && enterComp.IsBlocked) return;
                 GameAPP.PlaySound(28, 0.5f, 1f); // GraveButton (instant on press)
             }));
             trigger.triggers.Add(downEntry);
