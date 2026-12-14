@@ -21,23 +21,61 @@ public class MainMenuNameboardAnimator : MonoBehaviour
     private RectTransform? _nameboard2Rt;
     private RectTransform? _setnameRt;
     private RectTransform? _achievementsRt;
+    private Button? _button;
+    private CanvasGroup? _canvasGroup;
+    private bool _isBlocked;
     private float _lastWrittenNbX = float.NaN;
     private float _lastWrittenNbY = float.NaN;
     private float _lastWrittenSetnameX = float.NaN;
 
+    public bool IsBlocked => _isBlocked;
+
     [HideFromIl2Cpp]
-    internal void Bind(RectTransform? nameboard2Rt, RectTransform? setnameRt, RectTransform? achievementsRt)
+    internal void Bind(RectTransform? nameboard2Rt, RectTransform? setnameRt, RectTransform? achievementsRt, Button? button, CanvasGroup? canvasGroup)
     {
         _nameboard2Rt = nameboard2Rt;
         _setnameRt = setnameRt;
         _achievementsRt = achievementsRt;
+        _button = button;
+        _canvasGroup = canvasGroup;
         _lastWrittenNbX = float.NaN;
         _lastWrittenNbY = float.NaN;
         _lastWrittenSetnameX = float.NaN;
+        UpdatePopupBlockState();
+    }
+
+    private void UpdatePopupBlockState()
+    {
+        bool blocked = IsBlockingPopupActive();
+        if (blocked == _isBlocked && _button != null && _button.interactable == !blocked)
+            return;
+
+        _isBlocked = blocked;
+        if (_button != null) _button.interactable = !blocked;
+        if (_canvasGroup != null)
+        {
+            _canvasGroup.interactable = !blocked;
+            _canvasGroup.blocksRaycasts = !blocked;
+        }
+    }
+
+    private static bool IsBlockingPopupActive()
+    {
+        var canvasUp = GameAPP.canvasUp != null ? GameAPP.canvasUp.transform : null;
+        if (canvasUp != null)
+        {
+            var notice = canvasUp.Find("NoticePauseMenu(Clone)");
+            if (notice != null && notice.gameObject.activeInHierarchy) return true;
+            var pause = canvasUp.Find("PauseMenu_mainMenu(Clone)");
+            if (pause != null && pause.gameObject.activeInHierarchy) return true;
+        }
+        return false;
     }
 
     private void LateUpdate()
     {
+        UpdatePopupBlockState();
+
         if (_setnameRt != null)
         {
             float curSetX = _setnameRt.anchoredPosition.x;
@@ -116,8 +154,8 @@ public static class MainMenuStartPatch
                 btnObj.transform.SetSiblingIndex(nameboard2.GetSiblingIndex());
             }
 
-            // Disable UGUI raycastTarget on decorative siblings that can overlap the right side of AchievementsEnter
-            string[] nonBlockingNames = { "Nameboard", "Nameboard2", "Playername", "Leaves", "cloud", "cloud2", "Water", "Endoflame", "beach", "Logo", "UpdateInfo", "Perform" };
+            // Disable UGUI raycastTarget on decorative siblings & non-UGUI-Button graphics so nothing steals hits from AchievementsEnter
+            string[] nonBlockingNames = { "Nameboard", "Nameboard2", "Setname", "Playername", "Leaves", "cloud", "cloud2", "Water", "Endoflame", "beach", "Logo", "UpdateInfo", "Perform" };
             foreach (string decName in nonBlockingNames)
             {
                 var decTf = AchievementUIRegistry.FindDeep(__instance.transform, decName);
@@ -126,6 +164,14 @@ public static class MainMenuStartPatch
                 {
                     if (g != null) g.raycastTarget = false;
                 }
+            }
+
+            foreach (var g in __instance.GetComponentsInChildren<Graphic>(true))
+            {
+                if (g == null || !g.raycastTarget) continue;
+                if (g.transform == btnObj.transform || g.transform.IsChildOf(btnObj.transform)) continue;
+                if (g.GetComponentInParent<Button>() != null) continue;
+                g.raycastTarget = false;
             }
 
             var cg = btnObj.AddComponent<CanvasGroup>();
@@ -186,8 +232,13 @@ public static class MainMenuStartPatch
                 btn.transition = Selectable.Transition.ColorTint;
             }
 
+            var setnameRt = setname != null ? setname.GetComponent<RectTransform>() : null;
+            var animHook = btnObj.AddComponent<MainMenuNameboardAnimator>();
+            animHook.Bind(nbRt, setnameRt, rt, btn, cg);
+
             btn.onClick.AddListener((UnityEngine.Events.UnityAction)(() =>
             {
+                if (animHook.IsBlocked) return;
                 AchievementUIRegistry.OpenMenu();
             }));
 
@@ -195,6 +246,7 @@ public static class MainMenuStartPatch
             var enterEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
             enterEntry.callback.AddListener((UnityEngine.Events.UnityAction<BaseEventData>)(_ =>
             {
+                if (animHook.IsBlocked) return;
                 try { GameAPP.PlaySound(27, 0.5f, 1f); } catch { }
             }));
             trigger.triggers.Add(enterEntry);
@@ -202,13 +254,10 @@ public static class MainMenuStartPatch
             var downEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
             downEntry.callback.AddListener((UnityEngine.Events.UnityAction<BaseEventData>)(_ =>
             {
+                if (animHook.IsBlocked) return;
                 try { GameAPP.PlaySound(28, 0.5f, 1f); } catch { }
             }));
             trigger.triggers.Add(downEntry);
-
-            var setnameRt = setname != null ? setname.GetComponent<RectTransform>() : null;
-            var animHook = btnObj.AddComponent<MainMenuNameboardAnimator>();
-            animHook.Bind(nbRt, setnameRt, rt);
         }
         catch (Exception ex)
         {
