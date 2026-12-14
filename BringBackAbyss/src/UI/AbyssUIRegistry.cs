@@ -10,7 +10,7 @@ public static class AbyssUIRegistry
 {
     private static bool _registered;
     private static readonly Stack<GameObject> _menuStack = new();
-    private static GameObject? _disabledMainMenu;
+    private static bool _mainMenuWasDestroyed;
     private static GameObject? _cachedDevelopMenu;
     private static TMP_FontAsset? _cachedFont;
     private static TMP_FontAsset? _cachedEnglishFont;
@@ -205,7 +205,7 @@ public static class AbyssUIRegistry
     {
         if (blocked)
         {
-            if (_disabledMainMenu == null)
+            if (!_mainMenuWasDestroyed)
             {
                 var mainMenuGo = GameObject.Find("MainMenu(Clone)");
                 if (mainMenuGo == null)
@@ -214,20 +214,17 @@ public static class AbyssUIRegistry
                     if (mainMenu != null) mainMenuGo = mainMenu.gameObject;
                 }
 
-                if (mainMenuGo != null && mainMenuGo.activeSelf)
+                if (mainMenuGo != null)
                 {
-                    _disabledMainMenu = mainMenuGo;
-                    _disabledMainMenu.SetActive(false);
+                    UnityEngine.Object.Destroy(mainMenuGo);
+                    _mainMenuWasDestroyed = true;
                 }
             }
         }
-        else
+        else if (_mainMenuWasDestroyed)
         {
-            if (_disabledMainMenu != null)
-            {
-                _disabledMainMenu.SetActive(true);
-                _disabledMainMenu = null;
-            }
+            _mainMenuWasDestroyed = false;
+            UIMgr.EnterMainMenu();
         }
     }
 
@@ -391,7 +388,7 @@ public static class AbyssUIRegistry
                     UnityEngine.Object.Destroy(top);
             }
         }
-        SetMainMenuBlocked(false);
+        _mainMenuWasDestroyed = false;
     }
 
     private static void AttachComponentForPrefab(GameObject go, string prefabName)
