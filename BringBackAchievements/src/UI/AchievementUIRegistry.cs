@@ -237,7 +237,11 @@ public static class AchievementUIRegistry
             Core.LogWarning($"BindButton: '{childName}' not found under '{root.name}'");
             return;
         }
+        BindButton(t, onClick, playHoverSound, clickSoundId);
+    }
 
+    public static void BindButton(Transform t, Action onClick, bool playHoverSound = false, int clickSoundId = 29)
+    {
         var uiBtn = t.GetComponent<UIButton>();
         if (uiBtn != null) UnityEngine.Object.Destroy(uiBtn);
 

@@ -17,6 +17,7 @@ public sealed class AchievementDef
 {
     public string id { get; set; } = "";
     public string category { get; set; } = "Adventure";
+    public int difficulty { get; set; } = 1;
     public List<string> requires { get; set; } = new();
     public AchievementTriggerDef? trigger { get; set; }
 }
@@ -96,6 +97,23 @@ public static class AchievementManifest
     {
         EnsureLoaded();
         return _byId.TryGetValue(id, out def!);
+    }
+
+    public static UnityEngine.Color GetDifficultyColor(int difficulty)
+    {
+        return difficulty switch
+        {
+            2 => new UnityEngine.Color(0x2E / 255f, 0xCC / 255f, 0x71 / 255f, 1f), // #2ECC71 Easy
+            3 => new UnityEngine.Color(0x34 / 255f, 0x98 / 255f, 0xDB / 255f, 1f), // #3498DB Medium
+            4 => new UnityEngine.Color(0x9B / 255f, 0x59 / 255f, 0xB6 / 255f, 1f), // #9B59B6 Hard
+            5 => new UnityEngine.Color(0xE7 / 255f, 0x4C / 255f, 0x3C / 255f, 1f), // #E74C3C Extreme
+            _ => UnityEngine.Color.white                                            // #FFFFFF Basic
+        };
+    }
+
+    public static UnityEngine.Color GetDifficultyColor(string id)
+    {
+        return TryGet(id, out var def) ? GetDifficultyColor(def.difficulty) : UnityEngine.Color.white;
     }
 
     private static string? TryReadExternalJson()

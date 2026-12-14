@@ -65,7 +65,7 @@ public class AchievementMenu : MonoBehaviour
             var tabTf = FindCategoryButton(cat);
             if (tabTf == null) continue;
 
-            AchievementUIRegistry.BindButton(transform, tabTf.name, () =>
+            AchievementUIRegistry.BindButton(tabTf, () =>
             {
                 SwitchCategory(cat);
             }, playHoverSound: false, clickSoundId: 29);
@@ -113,10 +113,27 @@ public class AchievementMenu : MonoBehaviour
 
     private Transform? FindCategoryButton(string category)
     {
-        var direct = AchievementUIRegistry.FindDeep(transform, category);
-        if (direct != null) return direct;
+        var direct = transform.Find(category);
+        if (direct != null && direct.name != "Mask") return direct;
+
+        var maskTf = transform.Find("Mask");
+        var found = FindDeepExcluding(transform, category, maskTf);
+        if (found != null) return found;
+
         if (string.Equals(category, "Adventure", StringComparison.OrdinalIgnoreCase))
-            return AchievementUIRegistry.FindDeep(transform, "Main");
+            return FindDeepExcluding(transform, "Main", maskTf);
+        return null;
+    }
+
+    private static Transform? FindDeepExcluding(Transform root, string name, Transform? exclude)
+    {
+        if (exclude != null && root == exclude) return null;
+        if (root.name == name) return root;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            var found = FindDeepExcluding(root.GetChild(i), name, exclude);
+            if (found != null) return found;
+        }
         return null;
     }
 

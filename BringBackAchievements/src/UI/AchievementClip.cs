@@ -52,7 +52,7 @@ public class AchievementClip : MonoBehaviour
         if (_image != null)
         {
             _image.raycastTarget = true;
-            _baseColor = _image.color;
+            _baseColor = AchievementManifest.GetDifficultyColor(_achievementId);
         }
 
         _baseScale = transform.localScale;
@@ -160,7 +160,7 @@ public class AchievementClip : MonoBehaviour
             _nodeBgImg.color = visible ? _nodeBgBaseColor : LockedWindowTint;
 
         if (_image != null)
-            _image.color = visible ? _baseColor : LockedWindowTint;
+            _image.color = visible ? _baseColor : new Color(_baseColor.r * LockedWindowTint.r, _baseColor.g * LockedWindowTint.g, _baseColor.b * LockedWindowTint.b, _baseColor.a);
 
         if (_introduce != null)
         {

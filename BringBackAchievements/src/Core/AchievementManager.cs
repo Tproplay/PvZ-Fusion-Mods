@@ -59,7 +59,7 @@ public static class AchievementManager
         {
             string msg = $"{AchievementLocalization.GetUnlockedBannerPrefix()}{title}";
             Core.LogInfo(msg);
-            UI.AchievementText.ShowToast(msg);
+            UI.AchievementText.ShowAchievementToast(id, title);
         }
 
         UI.AchievementUIRegistry.RefreshMenuIfOpen();

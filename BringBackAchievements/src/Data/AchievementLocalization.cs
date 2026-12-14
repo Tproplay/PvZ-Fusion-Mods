@@ -19,7 +19,8 @@ public static class AchievementLocalization
     {
         public string windowTitle { get; set; } = "Achievements";
         public string back { get; set; } = "Back";
-        public string unlockedBanner { get; set; } = "Achievement Unlocked: ";
+        public string toastHeader { get; set; } = "Achievement Made:";
+        public string unlockedBanner { get; set; } = "Achievement Made: ";
         public string lockedTitle { get; set; } = "???";
         public string lockedDescription { get; set; } = "Unlock the previous achievement first.";
         public Dictionary<string, string> categories { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -162,6 +163,7 @@ public static class AchievementLocalization
     public static string GetBackLabel() => GetActivePayload().ui.back;
     public static string GetLockedTitle() => GetActivePayload().ui.lockedTitle;
     public static string GetLockedDescription() => GetActivePayload().ui.lockedDescription;
+    public static string GetToastHeader() => GetActivePayload().ui.toastHeader;
     public static string GetUnlockedBannerPrefix() => GetActivePayload().ui.unlockedBanner;
 
     public static string GetCategoryLabel(string category)
