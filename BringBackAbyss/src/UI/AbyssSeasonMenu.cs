@@ -59,7 +59,15 @@ public class AbyssSeasonMenu : MonoBehaviour
             {
                 var child = levels.GetChild(i);
                 if (child == null) continue;
-                child.gameObject.SetActive(child.name == "FirstBtns");
+                if (child.name == "FirstBtns")
+                {
+                    child.gameObject.SetActive(true);
+                }
+                else
+                {
+                    child.gameObject.SetActive(false);
+                    UnityEngine.Object.Destroy(child.gameObject);
+                }
             }
 
             var firstBtns = levels.Find("FirstBtns");
@@ -70,31 +78,25 @@ public class AbyssSeasonMenu : MonoBehaviour
                 {
                     var btnObj = firstBtns.GetChild(i);
                     if (btnObj == null) continue;
-                    bool isTemplate = btnObj.name == "Advanture";
-                    btnObj.gameObject.SetActive(isTemplate);
-                    if (isTemplate)
+                    if (btnObj.name == "Advanture")
+                    {
+                        btnObj.gameObject.SetActive(true);
                         templateCard = btnObj;
+                    }
+                    else
+                    {
+                        btnObj.gameObject.SetActive(false);
+                        UnityEngine.Object.Destroy(btnObj.gameObject);
+                    }
                 }
 
                 if (templateCard != null)
                 {
                     var s2Go = UnityEngine.Object.Instantiate(templateCard.gameObject, firstBtns, false);
+                    templateCard.name = "Season1";
                     s2Go.name = "Season2";
                     s2Go.transform.SetSiblingIndex(templateCard.GetSiblingIndex() + 1);
                     s2Go.SetActive(true);
-
-                    // Disable any LayoutGroup on FirstBtns so our explicit side-by-side positions apply
-                    var layout = firstBtns.GetComponent<LayoutGroup>();
-                    if (layout != null) layout.enabled = false;
-
-                    var s1Rect = templateCard.GetComponent<RectTransform>();
-                    var s2Rect = s2Go.GetComponent<RectTransform>();
-                    if (s1Rect != null && s2Rect != null)
-                    {
-                        float y = s1Rect.anchoredPosition.y;
-                        s1Rect.anchoredPosition = new Vector2(-140f, y);
-                        s2Rect.anchoredPosition = new Vector2(140f, y);
-                    }
 
                     SetupSeasonCard(templateCard, firstBtns, "Season 1", "S1赛季", OpenSeason1);
                     SetupSeasonCard(s2Go.transform, firstBtns, "Season 2", "S2赛季", OpenSeason2);
@@ -147,8 +149,6 @@ public class AbyssSeasonMenu : MonoBehaviour
             windowImg.raycastTarget = true;
             var originSprite = windowImg.sprite;
             var highlightSprite = LoadWindowHighlightSprite();
-            var cardRect = btnObj.GetComponent<RectTransform>();
-            var originPos = cardRect != null ? cardRect.anchoredPosition : Vector2.zero;
 
             var trigger = btnObj.GetComponent<UnityEngine.EventSystems.EventTrigger>()
                 ?? btnObj.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
@@ -173,8 +173,6 @@ public class AbyssSeasonMenu : MonoBehaviour
             exitEntry.callback.AddListener((Action<UnityEngine.EventSystems.BaseEventData>)(_ =>
             {
                 windowImg.sprite = originSprite;
-                if (cardRect != null)
-                    cardRect.anchoredPosition = originPos;
                 CursorChange.SetDefaultCursor();
             }));
             trigger.triggers.Add(exitEntry);
