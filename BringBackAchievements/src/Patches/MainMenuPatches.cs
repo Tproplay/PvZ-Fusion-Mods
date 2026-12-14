@@ -14,33 +14,60 @@ public class MainMenuNameboardAnimator : MonoBehaviour
 {
     public MainMenuNameboardAnimator(IntPtr ptr) : base(ptr) { }
 
+    private const float AchievementsEnterX = -328.3982f;
+    private const float Nameboard2ShiftX = -13.3982f;
+    private const float SetnameShiftX = -7.6001f;
+
     private RectTransform? _nameboard2Rt;
+    private RectTransform? _setnameRt;
     private RectTransform? _achievementsRt;
+    private float _lastWrittenNbX = float.NaN;
     private float _lastWrittenNbY = float.NaN;
+    private float _lastWrittenSetnameX = float.NaN;
 
     [HideFromIl2Cpp]
-    internal void Bind(RectTransform? nameboard2Rt, RectTransform? achievementsRt)
+    internal void Bind(RectTransform? nameboard2Rt, RectTransform? setnameRt, RectTransform? achievementsRt)
     {
         _nameboard2Rt = nameboard2Rt;
+        _setnameRt = setnameRt;
         _achievementsRt = achievementsRt;
+        _lastWrittenNbX = float.NaN;
         _lastWrittenNbY = float.NaN;
+        _lastWrittenSetnameX = float.NaN;
     }
 
     private void LateUpdate()
     {
+        if (_setnameRt != null)
+        {
+            float curSetX = _setnameRt.anchoredPosition.x;
+            if (float.IsNaN(_lastWrittenSetnameX) || !Mathf.Approximately(curSetX, _lastWrittenSetnameX))
+            {
+                float shiftedSetX = curSetX + SetnameShiftX;
+                _setnameRt.anchoredPosition = new Vector2(shiftedSetX, _setnameRt.anchoredPosition.y);
+                _lastWrittenSetnameX = shiftedSetX;
+            }
+        }
+
         if (_nameboard2Rt == null || _achievementsRt == null) return;
 
+        float currentNbX = _nameboard2Rt.anchoredPosition.x;
         float currentNbY = _nameboard2Rt.anchoredPosition.y;
-        if (!float.IsNaN(_lastWrittenNbY) && Mathf.Approximately(currentNbY, _lastWrittenNbY))
+        bool xChanged = float.IsNaN(_lastWrittenNbX) || !Mathf.Approximately(currentNbX, _lastWrittenNbX);
+        bool yChanged = float.IsNaN(_lastWrittenNbY) || !Mathf.Approximately(currentNbY, _lastWrittenNbY);
+        if (!xChanged && !yChanged)
             return;
 
         // Keep Nameboard2 and AchievementsEnter higher at the start of Enter.anim so Nameboard2 stays off-screen until dropping in
         float extraUp = Mathf.InverseLerp(95f, 220f, currentNbY) * 80f;
 
-        _achievementsRt.anchoredPosition = new Vector2(-315f, currentNbY - 6.3f + extraUp);
+        if (yChanged)
+            _achievementsRt.anchoredPosition = new Vector2(AchievementsEnterX, currentNbY - 6.3f + extraUp);
 
-        float shiftedNbY = currentNbY - 48f + extraUp;
-        _nameboard2Rt.anchoredPosition = new Vector2(_nameboard2Rt.anchoredPosition.x, shiftedNbY);
+        float shiftedNbX = xChanged ? currentNbX + Nameboard2ShiftX : _lastWrittenNbX;
+        float shiftedNbY = yChanged ? currentNbY - 48f + extraUp : _lastWrittenNbY;
+        _nameboard2Rt.anchoredPosition = new Vector2(shiftedNbX, shiftedNbY);
+        _lastWrittenNbX = shiftedNbX;
         _lastWrittenNbY = shiftedNbY;
     }
 }
@@ -68,6 +95,7 @@ public static class MainMenuStartPatch
             }
 
             var nameboard2 = AchievementUIRegistry.FindDeep(__instance.transform, "Nameboard2");
+            var setname = AchievementUIRegistry.FindDeep(__instance.transform, "Setname");
             var parent = nameboard2 != null && nameboard2.parent != null
                 ? nameboard2.parent
                 : (__instance.GardenEnter != null
@@ -113,14 +141,14 @@ public static class MainMenuStartPatch
                 rt.anchorMin = nbRt.anchorMin;
                 rt.anchorMax = nbRt.anchorMax;
                 rt.pivot = nbRt.pivot;
-                rt.anchoredPosition = new Vector2(-315f, nbRt.anchoredPosition.y - 6.3f);
+                rt.anchoredPosition = new Vector2(-328.3982f, nbRt.anchoredPosition.y - 6.3f);
             }
             else
             {
                 rt.anchorMin = new Vector2(0.25f, 0.5f);
                 rt.anchorMax = new Vector2(0.25f, 0.5f);
                 rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.anchoredPosition = new Vector2(-315f, 80f);
+                rt.anchoredPosition = new Vector2(-328.3982f, 80f);
             }
 
             rt.localScale = new Vector3(1.38f, 1.38f, 1.38f);
@@ -178,8 +206,9 @@ public static class MainMenuStartPatch
             }));
             trigger.triggers.Add(downEntry);
 
+            var setnameRt = setname != null ? setname.GetComponent<RectTransform>() : null;
             var animHook = btnObj.AddComponent<MainMenuNameboardAnimator>();
-            animHook.Bind(nbRt, rt);
+            animHook.Bind(nbRt, setnameRt, rt);
         }
         catch (Exception ex)
         {
