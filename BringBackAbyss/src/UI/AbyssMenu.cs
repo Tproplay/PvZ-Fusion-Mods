@@ -35,9 +35,9 @@ public class AbyssMenu : MonoBehaviour
     }
 
     [HideFromIl2Cpp]
-    private void BindButton(string childName, Action onClick, string? enLabel = null, string? zhLabel = null)
+    private void BindButton(string childName, Action onClick, string? enLabel = null, string? zhLabel = null, bool playHoverSound = true)
     {
-        AbyssUIRegistry.BindDeep(transform, childName, onClick, enLabel, zhLabel);
+        AbyssUIRegistry.BindDeep(transform, childName, onClick, enLabel, zhLabel, playHoverSound);
     }
 
     private void BindChildren()
@@ -61,8 +61,8 @@ public class AbyssMenu : MonoBehaviour
         BindButton("StartBattle", () => EnterMenu("AbyssMenu2"), "Start Challenge", "前往挑战");
         BindButton("GoToStore", () => EnterMenu("AbyssStoreMenu"), "Abyss Shop", "前往商店");
         BindButton("LevelUpPlant", () => EnterMenu("AbyssDevelopMenu"), "Upgrade Plants", "培养植物");
-        BindButton("Goback", BackToMainMenu, "Back", "返回菜单");
-        BindButton("Reset", () => EnterMenu("AbyssCheckReset"), "Reset", "重置进度");
+        BindButton("Goback", BackToMainMenu, "Back", "返回菜单", playHoverSound: false);
+        BindButton("Reset", () => EnterMenu("AbyssCheckReset"), "Reset", "重置进度", playHoverSound: false);
 
         var grids = AbyssUIRegistry.FindDeep(transform, "Grids");
         if (grids != null)

@@ -69,7 +69,7 @@ public class AbyssMenu2 : MonoBehaviour
         if (statisticsText != null) statisticsText.raycastTarget = false;
         if (buffCountText != null) buffCountText.raycastTarget = false;
 
-        BindButton("Goback", AbyssUIRegistry.CloseTopMenu, "Back", "返回");
+        BindButton("Goback", AbyssUIRegistry.CloseTopMenu, "Back", "返回", playHoverSound: false, clickSoundId: 29);
         BindButton("Help", ShowHelp, "Help", "帮助", playHoverSound: true, clickSoundId: 29);
         BindButton("Bag", ShowBag, "Bag", "背包", playHoverSound: true, clickSoundId: 29);
         BindButton("StartBattle", EnterGame, "Start Battle", "开始战斗");

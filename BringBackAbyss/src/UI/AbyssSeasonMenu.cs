@@ -104,7 +104,7 @@ public class AbyssSeasonMenu : MonoBehaviour
             }
         }
 
-        AbyssUIRegistry.BindDeep(transform, "Goback", ReturnToMainMenu, "Back", "返回");
+        AbyssUIRegistry.BindDeep(transform, "Goback", ReturnToMainMenu, "Back", "返回", playHoverSound: false);
         AbyssUIRegistry.ApplyGameFont(gameObject);
     }
 

@@ -248,14 +248,14 @@ public class AbyssBagMenu : MonoBehaviour
         if (title != null)
             AbyssLocalization.SetAllTexts(title, AbyssLocalization.T("Buff Bag", "词条背包"));
 
-        Bind("Goback", AbyssUIRegistry.CloseTopMenu, "Back", "返回");
+        Bind("Goback", AbyssUIRegistry.CloseTopMenu, "Back", "返回", playHoverSound: false);
         UpdateIcons();
     }
 
     [HideFromIl2Cpp]
-    private void Bind(string path, Action onClick, string? en = null, string? zh = null)
+    private void Bind(string path, Action onClick, string? en = null, string? zh = null, bool playHoverSound = true)
     {
-        AbyssUIRegistry.BindDeep(transform, path, onClick, en, zh);
+        AbyssUIRegistry.BindDeep(transform, path, onClick, en, zh, playHoverSound);
     }
 
     public void UpdateIcons()
@@ -453,7 +453,7 @@ public class AbyssSettlementMenu : MonoBehaviour
 
         settleInfo = AbyssUIRegistry.FindDeep(transform, "LoseMower")?.GetComponent<TextMeshProUGUI>()
             ?? GetComponentInChildren<TextMeshProUGUI>(true);
-        AbyssUIRegistry.BindDeep(transform, "Goback", Confirm, "Back to Menu", "返回菜单");
+        AbyssUIRegistry.BindDeep(transform, "Goback", Confirm, "Back to Menu", "返回菜单", playHoverSound: false);
     }
 
     public void InitSettle(int level, float durationSeconds, int killCount, int remainingMowers, bool firstWin)
@@ -527,7 +527,7 @@ public class AbyssStoreMenu : MonoBehaviour
             AbyssLocalization.SetAllTexts(title, AbyssLocalization.T("Abyss Store", "深渊商店"));
 
         moneyRoot = AbyssUIRegistry.FindDeep(transform, "MoneyText");
-        AbyssUIRegistry.BindDeep(transform, "Goback", AbyssUIRegistry.CloseTopMenu, "Back", "返回");
+        AbyssUIRegistry.BindDeep(transform, "Goback", AbyssUIRegistry.CloseTopMenu, "Back", "返回", playHoverSound: false);
 
         var page1 = AbyssUIRegistry.FindDeep(transform, "Page1");
         if (page1 != null)
@@ -701,7 +701,7 @@ public class AbyssDevelopMenu : MonoBehaviour
                 "• 超级植物仅享受30%强化效果");
         }
 
-        Bind("Goback", AbyssUIRegistry.CloseTopMenu, "Return", "返回");
+        Bind("Goback", AbyssUIRegistry.CloseTopMenu, "Return", "返回", playHoverSound: false, clickSoundId: 29);
         Bind("LevelUp", UpgradePlant, "Upgrade", "强化");
         Bind("NextPage", () => ChangePage(1), "Next", "下一页", playHoverSound: false, clickSoundId: 29);
         Bind("LastPage", () => ChangePage(-1), "Previous", "上一页", playHoverSound: false, clickSoundId: 29);

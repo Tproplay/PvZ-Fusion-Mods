@@ -65,8 +65,8 @@ public class AbyssS2Menu : MonoBehaviour
         Bind("Buff", () => AbyssS2UI.OpenMenu("AbyssBuffMenu"), "Buffs", "词条管理");
         Bind("BuffAlmanac", () => AbyssS2UI.OpenMenu("AbyssBuffAlmanac"), "Buff Almanac", "词条图鉴");
         Bind("Help", () => AbyssS2UI.OpenMenu("AbyssHelpMenu"), "Help", "帮助");
-        Bind("Reset", () => AbyssS2UI.OpenMenu("AbyssCheckReset"), "Reset", "重置进度");
-        Bind("Goback", AbyssS2UI.CloseTopMenu, "Back", "返回");
+        Bind("Reset", () => AbyssS2UI.OpenMenu("AbyssCheckReset"), "Reset", "重置进度", playHoverSound: false);
+        Bind("Goback", AbyssS2UI.CloseTopMenu, "Back", "返回", playHoverSound: false);
 
         var grids = AbyssUIRegistry.FindDeep(transform, "Grids");
         if (grids != null)
@@ -87,9 +87,9 @@ public class AbyssS2Menu : MonoBehaviour
     }
 
     [HideFromIl2Cpp]
-    private void Bind(string name, Action onClick, string? en = null, string? zh = null)
+    private void Bind(string name, Action onClick, string? en = null, string? zh = null, bool playHoverSound = true)
     {
-        AbyssUIRegistry.BindDeep(transform, name, onClick, en, zh);
+        AbyssUIRegistry.BindDeep(transform, name, onClick, en, zh, playHoverSound);
     }
 
     private void SelectOffset(int idx)
@@ -207,8 +207,8 @@ public class AbyssS2BuffMenu : MonoBehaviour
         _favText = AbyssUIRegistry.FindDeep(transform, "FavoriteText")?.GetComponent<TextMeshProUGUI>();
         _gridHead = AbyssUIRegistry.FindDeep(transform, "Content") ?? AbyssUIRegistry.FindDeep(transform, "Grids");
 
-        AbyssUIRegistry.BindDeep(transform, "Goback", AbyssS2UI.CloseTopMenu, "Back", "返回");
-        AbyssUIRegistry.BindDeep(transform, "Close", AbyssS2UI.CloseTopMenu, "Back", "返回");
+        AbyssUIRegistry.BindDeep(transform, "Goback", AbyssS2UI.CloseTopMenu, "Back", "返回", playHoverSound: false);
+        AbyssUIRegistry.BindDeep(transform, "Close", AbyssS2UI.CloseTopMenu, "Back", "返回", playHoverSound: false);
         RefreshGrid();
     }
 
@@ -255,7 +255,7 @@ public class AbyssS2SelectBuffMenu : MonoBehaviour
     public void Initialize()
     {
         AbyssUIRegistry.BindDeep(transform, "Refresh", RefreshChoices, "Refresh", "刷新");
-        AbyssUIRegistry.BindDeep(transform, "Goback", AbyssS2UI.CloseTopMenu, "Back", "返回");
+        AbyssUIRegistry.BindDeep(transform, "Goback", AbyssS2UI.CloseTopMenu, "Back", "返回", playHoverSound: false);
         RefreshChoices();
     }
 
@@ -300,7 +300,7 @@ public class AbyssS2StoreMenu : MonoBehaviour
     {
         _moneyText = AbyssUIRegistry.FindDeep(transform, "Money")?.GetComponent<TextMeshProUGUI>()
             ?? AbyssUIRegistry.FindDeep(transform, "YourMoney")?.GetComponent<TextMeshProUGUI>();
-        AbyssUIRegistry.BindDeep(transform, "Goback", AbyssS2UI.CloseTopMenu, "Back", "返回");
+        AbyssUIRegistry.BindDeep(transform, "Goback", AbyssS2UI.CloseTopMenu, "Back", "返回", playHoverSound: false);
         if (_moneyText != null)
             _moneyText.text = AbyssLocalization.T($"Plant Food: {AbyssS2SaveManager.Current.money}", $"叶绿素：{AbyssS2SaveManager.Current.money}");
     }
