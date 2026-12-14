@@ -29,7 +29,9 @@ public static class MainMenuStartPatch
             if (__instance == null) return;
             AbyssLocalization.DetectLanguage(__instance.gameObject);
             AbyssUIRegistry.RegisterAll();
+            Season2.AbyssS2UI.RegisterAll();
             AbyssAssetLoader.EnsureLoaded();
+            Season2.AbyssS2AssetLoader.EnsureLoaded();
             AbyssLocalization.Preload();
             AbyssUIRegistry.GetGameFont();
 
@@ -51,7 +53,14 @@ public static class MainMenuStartPatch
                 if (AbyssS1.OpenAbyssMenuOnMainMenu)
                 {
                     AbyssS1.OpenAbyssMenuOnMainMenu = false;
+                    AbyssUIRegistry.OpenMenu("AbyssSeasonMenu");
                     AbyssUIRegistry.OpenMenu("AbyssMenu");
+                }
+                else if (Season2.AbyssS2Manager.OpenSeason2OnMainMenu)
+                {
+                    Season2.AbyssS2Manager.OpenSeason2OnMainMenu = false;
+                    AbyssUIRegistry.OpenMenu("AbyssSeasonMenu");
+                    AbyssSeasonMenu.Instance?.OpenSeason2();
                 }
                 return;
             }
@@ -92,7 +101,7 @@ public static class MainMenuStartPatch
             btn.interactable = true;
             btn.onClick.AddListener((Action)(() =>
             {
-                AbyssUIRegistry.OpenMenu("AbyssMenu");
+                AbyssUIRegistry.OpenMenu("AbyssSeasonMenu");
             }));
 
             if (normalSprite != null && hoverSprite != null)
@@ -130,7 +139,14 @@ public static class MainMenuStartPatch
             if (AbyssS1.OpenAbyssMenuOnMainMenu)
             {
                 AbyssS1.OpenAbyssMenuOnMainMenu = false;
+                AbyssUIRegistry.OpenMenu("AbyssSeasonMenu");
                 AbyssUIRegistry.OpenMenu("AbyssMenu");
+            }
+            else if (Season2.AbyssS2Manager.OpenSeason2OnMainMenu)
+            {
+                Season2.AbyssS2Manager.OpenSeason2OnMainMenu = false;
+                AbyssUIRegistry.OpenMenu("AbyssSeasonMenu");
+                AbyssSeasonMenu.Instance?.OpenSeason2();
             }
 
             BringBackAbyss.Core.LogInfo($"Added OldAbyssEnter button (sprite={(normalSprite != null ? "深渊入口" : "fallback")}, lang={(AbyssLocalization.IsEnglish ? "en" : "zh")}).");

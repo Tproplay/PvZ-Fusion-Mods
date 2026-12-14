@@ -46,6 +46,9 @@
 		<EmbeddedResource Include="Data\abyss_ui.bundle">
 			<LogicalName>BringBackAbyss.Assets.abyss_ui.bundle</LogicalName>
 		</EmbeddedResource>
+		<EmbeddedResource Include="Data\abyss_s2_ui.bundle">
+			<LogicalName>BringBackAbyss.Assets.abyss_s2_ui.bundle</LogicalName>
+		</EmbeddedResource>
 		<EmbeddedResource Include="Data\localization_en.json">
 			<LogicalName>BringBackAbyss.Data.localization_en.json</LogicalName>
 		</EmbeddedResource>

@@ -149,6 +149,11 @@ public class AbyssMenu : MonoBehaviour
             SceneType.NightPool => "ui/background/NightPool",
             SceneType.Roof => "ui/background/Roof",
             SceneType.NightRoof => "ui/background/NightRoof_6",
+            SceneType.Snow => "ui/background/Snow",
+            SceneType.LavaBeach => "ui/background/Beach",
+            SceneType.ReversalPool => "ui/background/Pool",
+            SceneType.BigPool => "ui/background/Pool",
+            SceneType.Roof_Pool => "ui/background/Roof_6",
             _ => "ui/background/Day"
         };
 
@@ -220,6 +225,6 @@ public class AbyssMenu : MonoBehaviour
 
     public void BackToMainMenu()
     {
-        AbyssUIRegistry.CloseAll();
+        AbyssUIRegistry.CloseTopMenu();
     }
 }

@@ -10,11 +10,10 @@ public static class AbyssUIRegistry
 {
     private static bool _registered;
     private static readonly Stack<GameObject> _menuStack = new();
-    private static readonly List<Collider2D> _disabledMainMenuColliders = new();
-    private static readonly List<Behaviour> _disabledMainMenuButtons = new();
-    private static GameObject? _clickBlocker;
+    private static GameObject? _disabledMainMenu;
     private static GameObject? _cachedDevelopMenu;
     private static TMP_FontAsset? _cachedFont;
+    private static TMP_FontAsset? _cachedEnglishFont;
 
     public static Transform? FindDeep(Transform? root, string name)
     {
@@ -106,6 +105,7 @@ public static class AbyssUIRegistry
         if (_registered) return;
         _registered = true;
 
+        ClassInjector.RegisterTypeInIl2Cpp<AbyssSeasonMenu>();
         ClassInjector.RegisterTypeInIl2Cpp<AbyssMenu>();
         ClassInjector.RegisterTypeInIl2Cpp<AbyssMenu2>();
         ClassInjector.RegisterTypeInIl2Cpp<AbyssBagMenu>();
@@ -127,6 +127,14 @@ public static class AbyssUIRegistry
 
     public static TMP_FontAsset? GetGameFont()
     {
+        if (BringBackAbyss.Data.AbyssLocalization.IsEnglish)
+        {
+            if (_cachedEnglishFont == null)
+                _cachedEnglishFont = BringBackAbyss.Season2.AbyssS2AssetLoader.LoadFont("English SDF");
+            if (_cachedEnglishFont != null)
+                return _cachedEnglishFont;
+        }
+
         if (_cachedFont != null) return _cachedFont;
 
         if (GameAPP.canvas != null)
@@ -197,65 +205,29 @@ public static class AbyssUIRegistry
     {
         if (blocked)
         {
-            if (_clickBlocker == null && GameAPP.canvas != null)
+            if (_disabledMainMenu == null)
             {
-                _clickBlocker = new GameObject("AbyssClickBlocker");
-                _clickBlocker.transform.SetParent(GameAPP.canvas.transform, false);
-                var rt = _clickBlocker.AddComponent<RectTransform>();
-                rt.anchorMin = Vector2.zero;
-                rt.anchorMax = Vector2.one;
-                rt.offsetMin = Vector2.zero;
-                rt.offsetMax = Vector2.zero;
-                var img = _clickBlocker.AddComponent<Image>();
-                img.color = new Color(0f, 0f, 0f, 0.35f);
-                img.raycastTarget = true;
-            }
-            if (_clickBlocker != null)
-            {
-                _clickBlocker.SetActive(true);
-                _clickBlocker.transform.SetAsLastSibling();
-            }
-
-            if (_disabledMainMenuColliders.Count == 0 && _disabledMainMenuButtons.Count == 0)
-            {
-                var mainMenu = UnityEngine.Object.FindObjectOfType<MainMenu>();
-                if (mainMenu != null)
+                var mainMenuGo = GameObject.Find("MainMenu(Clone)");
+                if (mainMenuGo == null)
                 {
-                    foreach (var col in mainMenu.GetComponentsInChildren<Collider2D>(true))
-                    {
-                        if (col != null && col.enabled)
-                        {
-                            col.enabled = false;
-                            _disabledMainMenuColliders.Add(col);
-                        }
-                    }
-                    foreach (var uiBtn in mainMenu.GetComponentsInChildren<UIButton>(true))
-                    {
-                        if (uiBtn != null && uiBtn.enabled)
-                        {
-                            uiBtn.enabled = false;
-                            _disabledMainMenuButtons.Add(uiBtn);
-                        }
-                    }
+                    var mainMenu = UnityEngine.Object.FindObjectOfType<MainMenu>();
+                    if (mainMenu != null) mainMenuGo = mainMenu.gameObject;
+                }
+
+                if (mainMenuGo != null && mainMenuGo.activeSelf)
+                {
+                    _disabledMainMenu = mainMenuGo;
+                    _disabledMainMenu.SetActive(false);
                 }
             }
         }
         else
         {
-            if (_clickBlocker != null)
-                _clickBlocker.SetActive(false);
-
-            foreach (var col in _disabledMainMenuColliders)
+            if (_disabledMainMenu != null)
             {
-                if (col != null) col.enabled = true;
+                _disabledMainMenu.SetActive(true);
+                _disabledMainMenu = null;
             }
-            _disabledMainMenuColliders.Clear();
-
-            foreach (var b in _disabledMainMenuButtons)
-            {
-                if (b != null) b.enabled = true;
-            }
-            _disabledMainMenuButtons.Clear();
         }
     }
 
@@ -277,6 +249,24 @@ public static class AbyssUIRegistry
 
         Transform? parent = GameAPP.canvas != null ? GameAPP.canvas.transform : null;
         GameObject? go;
+
+        if (prefabName == "AbyssSeasonMenu")
+        {
+            go = InstantiateSeasonMenu(parent);
+            if (go == null) return null;
+            go.transform.SetAsLastSibling();
+            var seasonMenu = go.GetComponent<AbyssSeasonMenu>() ?? go.AddComponent<AbyssSeasonMenu>();
+            seasonMenu.Initialize();
+            _menuStack.Push(go);
+            return go;
+        }
+
+        if (prefabName == "AbyssMenu" && _menuStack.Count > 0)
+        {
+            var prev = _menuStack.Peek();
+            if (prev != null && prev.GetComponent<AbyssSeasonMenu>() != null)
+                prev.SetActive(false);
+        }
 
         if (prefabName == "AbyssDevelopMenu" && _cachedDevelopMenu != null)
         {
@@ -319,7 +309,73 @@ public static class AbyssUIRegistry
         }
 
         if (_menuStack.Count == 0)
+        {
             SetMainMenuBlocked(false);
+        }
+        else
+        {
+            var nextTop = _menuStack.Peek();
+            if (nextTop != null && !nextTop.activeSelf)
+            {
+                nextTop.SetActive(true);
+                nextTop.transform.SetAsLastSibling();
+            }
+        }
+    }
+
+    private static GameObject? InstantiateSeasonMenu(Transform? parent)
+    {
+        GameObject? template = Resources.Load<GameObject>("ui/prefabs/ChallengeMenu");
+        if (template == null && GameAPP.UIManager != null)
+        {
+            if (GameAPP.UIManager.UIPrefabs != null && GameAPP.UIManager.UIPrefabs.ContainsKey(UIType.ChallengeMenu))
+                template = GameAPP.UIManager.UIPrefabs[UIType.ChallengeMenu];
+        }
+        if (template == null)
+        {
+            foreach (var obj in Resources.FindObjectsOfTypeAll<GameObject>())
+            {
+                if (obj != null && obj.name == "ChallengeMenu")
+                {
+                    template = obj;
+                    break;
+                }
+            }
+        }
+
+        if (template == null)
+        {
+            BringBackAbyss.Core.LogError("Could not find ChallengeMenu prefab for AbyssSeasonMenu.");
+            return null;
+        }
+
+        var go = UnityEngine.Object.Instantiate(template, parent, false);
+        go.name = "AbyssSeasonMenu";
+        go.SetActive(true);
+
+        foreach (var oldMenu in go.GetComponents<BaseMenu>())
+        {
+            if (oldMenu != null)
+                UnityEngine.Object.DestroyImmediate(oldMenu);
+        }
+
+        foreach (var uiBtn in go.GetComponentsInChildren<UIButton>(true))
+        {
+            if (uiBtn != null)
+                UnityEngine.Object.DestroyImmediate(uiBtn);
+        }
+
+        foreach (var col in go.GetComponentsInChildren<Collider2D>(true))
+        {
+            if (col != null)
+                UnityEngine.Object.DestroyImmediate(col);
+        }
+
+        var oldAnim = go.GetComponent<Animator>();
+        if (oldAnim != null)
+            oldAnim.enabled = false;
+
+        return go;
     }
 
     public static void CloseAll()

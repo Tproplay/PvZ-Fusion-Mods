@@ -15,6 +15,18 @@ public static class BoardStartPatch
 
     private static void Postfix(Board __instance)
     {
+        if (Season2.AbyssS2Manager.IsActive)
+        {
+            _levelStartTime = Time.realtimeSinceStartup;
+            if (InGameUI.Instance != null)
+            {
+                string? ln = GetActiveLevelName();
+                if (ln != null) CallNativeSetLevelName(InGameUI.Instance, ln);
+                ApplyLevelNames(InGameUI.Instance, activateLevelName1: true, activateLevelName2: false);
+                Season2.AbyssS2Manager.UpdatePlantCounterHUD(InGameUI.Instance, force: true);
+            }
+            return;
+        }
         if (!AbyssManager.Instance.IsInOldAbyss) return;
         _levelStartTime = Time.realtimeSinceStartup;
         AbyssS1.ResetFloorState();
@@ -22,7 +34,9 @@ public static class BoardStartPatch
 
         if (InGameUI.Instance != null)
         {
-            ApplyLevelNames(InGameUI.Instance, activateLevelName1: false, activateLevelName2: true);
+            string? ln = GetActiveLevelName();
+            if (ln != null) CallNativeSetLevelName(InGameUI.Instance, ln);
+            ApplyLevelNames(InGameUI.Instance, activateLevelName1: true, activateLevelName2: false);
         }
 
         int floor = AbyssS1.CurrentFloor;
@@ -32,23 +46,101 @@ public static class BoardStartPatch
         ShowInGameText(intro, 5f);
     }
 
+    internal static string? GetActiveLevelName()
+    {
+        if (AbyssS1.IsActive)
+            return AbyssLocalization.T($"Abyss: Level {AbyssS1.CurrentFloor}", $"深渊：第{AbyssS1.CurrentFloor}关");
+        if (Season2.AbyssS2Manager.IsActive)
+            return AbyssLocalization.T($"Abyss S2: Level {Season2.AbyssS2Manager.CurrentFloor}", $"深渊 S2：第{Season2.AbyssS2Manager.CurrentFloor}关");
+        return null;
+    }
+
+    internal static void CallNativeSetLevelName(InGameUI ui, string name)
+    {
+        try
+        {
+            InGameUISetLevelNamePatch.Bypass = true;
+            ui.SetLevelName(name);
+            Core.LogInfo($"[LevelName] Called native InGameUI.SetLevelName('{name}')");
+        }
+        catch (System.Exception ex)
+        {
+            Core.LogWarning($"[LevelName] Native SetLevelName failed: {ex.Message}");
+        }
+        finally
+        {
+            InGameUISetLevelNamePatch.Bypass = false;
+        }
+    }
+
+    private static void SetLevelText(TextMeshProUGUI? tmp, string text, bool activate)
+    {
+        if (tmp == null) return;
+        tmp.text = text;
+        tmp.havePropertiesChanged = true;
+        tmp.ForceMeshUpdate(true, true);
+
+        var children = tmp.GetComponentsInChildren<TextMeshProUGUI>(true);
+        if (children != null)
+        {
+            foreach (var child in children)
+            {
+                if (child == null) continue;
+                child.text = text;
+                child.havePropertiesChanged = true;
+                child.ForceMeshUpdate(true, true);
+                if (activate)
+                {
+                    child.enabled = true;
+                    child.gameObject.SetActive(true);
+                    var cc = child.color;
+                    if (cc.a <= 0.01f)
+                    {
+                        cc.a = 1f;
+                        child.color = cc;
+                    }
+                }
+            }
+        }
+
+        if (activate)
+        {
+            tmp.enabled = true;
+            tmp.gameObject.SetActive(true);
+            var c = tmp.color;
+            if (c.a <= 0.01f)
+            {
+                c.a = 1f;
+                tmp.color = c;
+            }
+        }
+    }
+
+    internal static void RestoreIfCleared(InGameUI ui, string levelName)
+    {
+        bool inPlay = GameAPP.theGameStatus == GameStatus.InGame || GameAPP.theGameStatus == GameStatus.Pause;
+        if (ui.LevelName1 != null && ui.LevelName1.text != levelName)
+            SetLevelText(ui.LevelName1, levelName, false);
+        if (ui.LevelName2 != null)
+        {
+            if (ui.LevelName2.text != levelName)
+                SetLevelText(ui.LevelName2, levelName, false);
+            if (!inPlay && ui.LevelName2.gameObject.activeSelf)
+                ui.LevelName2.gameObject.SetActive(false);
+        }
+        if (ui.LevelName3 != null && ui.LevelName3.text != levelName)
+            SetLevelText(ui.LevelName3, levelName, false);
+    }
+
     internal static void ApplyLevelNames(InGameUI ui, bool activateLevelName1 = false, bool activateLevelName2 = false)
     {
         if (ui == null) return;
-        string levelName = AbyssLocalization.T(
-            $"Abyss: Level {AbyssS1.CurrentFloor}",
-            $"深渊：第{AbyssS1.CurrentFloor}关");
-        if (ui.LevelName1 != null)
-        {
-            AbyssLocalization.SetAllTexts(ui.LevelName1.transform, levelName);
-            if (activateLevelName1) ui.LevelName1.gameObject.SetActive(true);
-        }
-        if (ui.LevelName2 != null)
-        {
-            AbyssLocalization.SetAllTexts(ui.LevelName2.transform, levelName);
-            if (activateLevelName2) ui.LevelName2.gameObject.SetActive(true);
-        }
-        if (ui.LevelName3 != null) AbyssLocalization.SetAllTexts(ui.LevelName3.transform, levelName);
+        string? levelName = GetActiveLevelName();
+        if (levelName == null) return;
+
+        SetLevelText(ui.LevelName1, levelName, activateLevelName1);
+        SetLevelText(ui.LevelName2, levelName, activateLevelName2);
+        SetLevelText(ui.LevelName3, levelName, false);
         if (ui.levelNameText != null)
         {
             foreach (var t in ui.levelNameText)
@@ -81,22 +173,26 @@ public static class BoardStartPatch
 public static class InGameUISetLevelNamePatch
 {
     private static bool _updating;
+    internal static bool Bypass;
 
     private static void Prefix(ref string name)
     {
-        if (_updating || !AbyssS1.IsActive) return;
-        name = AbyssLocalization.T(
-            $"Abyss: Level {AbyssS1.CurrentFloor}",
-            $"深渊：第{AbyssS1.CurrentFloor}关");
+        if (_updating || Bypass) return;
+        string? levelName = BoardStartPatch.GetActiveLevelName();
+        if (levelName != null)
+        {
+            Core.LogInfo($"[LevelName] SetLevelName Prefix intercepted '{name}' -> '{levelName}'");
+            name = levelName;
+        }
     }
 
     private static void Postfix(InGameUI __instance)
     {
-        if (_updating || !AbyssS1.IsActive || __instance == null) return;
+        if (_updating || Bypass || __instance == null || BoardStartPatch.GetActiveLevelName() == null) return;
         _updating = true;
         try
         {
-            BoardStartPatch.ApplyLevelNames(__instance);
+            BoardStartPatch.ApplyLevelNames(__instance, activateLevelName1: true, activateLevelName2: false);
         }
         finally
         {
@@ -110,7 +206,7 @@ public static class InGameUIAwakeLevelNamePatch
 {
     private static void Postfix(InGameUI __instance)
     {
-        if (!AbyssS1.IsActive || __instance == null) return;
+        if (__instance == null || BoardStartPatch.GetActiveLevelName() == null) return;
         BoardStartPatch.ApplyLevelNames(__instance, activateLevelName1: true, activateLevelName2: false);
     }
 }
@@ -125,6 +221,11 @@ public static class UIMgrGetSceneTypePatch
             __result = AbyssManager.GetS1SceneType(theLevelNumber > 0 ? theLevelNumber : AbyssS1.CurrentFloor);
             return false;
         }
+        if (theLevelType == Season2.AbyssS2Manager.LevelTypeId || Season2.AbyssS2Manager.IsActive)
+        {
+            __result = Season2.AbyssS2Manager.GetSceneType(theLevelNumber > 0 ? theLevelNumber : Season2.AbyssS2Manager.CurrentFloor);
+            return false;
+        }
         return true;
     }
 }
@@ -134,6 +235,11 @@ public static class BoardUpdatePatch
 {
     private static void Postfix(Board __instance)
     {
+        string? levelName = BoardStartPatch.GetActiveLevelName();
+        if (levelName != null && InGameUI.Instance != null)
+            BoardStartPatch.RestoreIfCleared(InGameUI.Instance, levelName);
+        if (Season2.AbyssS2Manager.IsActive && InGameUI.Instance != null)
+            Season2.AbyssS2Manager.UpdatePlantCounterHUD(InGameUI.Instance);
         if (!AbyssManager.Instance.IsInOldAbyss) return;
         AbyssManager.Instance.AbyssUpdate(__instance);
     }
@@ -144,6 +250,21 @@ public static class CreatePlantSetPlantPatch
 {
     private static bool Prefix(PlantType theSeedType, bool isFreeSet, ref Plant? __result)
     {
+        if (Season2.AbyssS2Manager.IsActive && !isFreeSet && Board.Instance != null)
+        {
+            var s2Plants = Lawnf.GetAllPlants();
+            int s2Count = s2Plants != null ? s2Plants.Count : 0;
+            if (s2Count >= Season2.AbyssS2Manager.MaxPlantCount)
+            {
+                GameAPP.PlaySound(26, 0.5f, 1f);
+                BoardStartPatch.ShowInGameText(AbyssLocalization.T(
+                    $"Plant limit reached ({Season2.AbyssS2Manager.MaxPlantCount})",
+                    $"植物数量已达上限（{Season2.AbyssS2Manager.MaxPlantCount}）"), 2.5f);
+                __result = null;
+                return false;
+            }
+            return true;
+        }
         if (!AbyssS1.IsActive || isFreeSet || Board.Instance == null) return true;
         var mgr = AbyssManager.Instance;
         var board = Board.Instance;
@@ -185,8 +306,11 @@ public static class CreatePlantSetPlantPatch
 
     private static void Postfix(Plant __result)
     {
-        if (!AbyssManager.Instance.IsInOldAbyss || __result == null) return;
-        AbyssManager.Instance.ReinforcePlant(__result);
+        if (__result == null) return;
+        if (AbyssManager.Instance.IsInOldAbyss)
+            AbyssManager.Instance.ReinforcePlant(__result);
+        else if (Season2.AbyssS2Manager.IsActive)
+            Season2.AbyssS2Manager.ReinforcePlant(__result);
     }
 }
 
@@ -195,8 +319,11 @@ public static class PlantStartPatch
 {
     private static void Postfix(Plant __instance)
     {
-        if (!AbyssManager.Instance.IsInOldAbyss || __instance == null) return;
-        AbyssManager.Instance.ReinforcePlant(__instance);
+        if (__instance == null) return;
+        if (AbyssManager.Instance.IsInOldAbyss)
+            AbyssManager.Instance.ReinforcePlant(__instance);
+        else if (Season2.AbyssS2Manager.IsActive)
+            Season2.AbyssS2Manager.ReinforcePlant(__instance);
     }
 }
 
@@ -219,15 +346,20 @@ public static class S1LevelDataOverridePatch
     private static bool Prefix(LevelType level, int levelNumber, ref GameLevelData? levelData, ref bool __result)
     {
         if (_bypassRecursion) return true;
-        if (level != AbyssS1.LevelTypeId && !AbyssS1.IsActive) return true;
+        bool isS1 = level == AbyssS1.LevelTypeId || AbyssS1.IsActive;
+        bool isS2 = level == Season2.AbyssS2Manager.LevelTypeId || Season2.AbyssS2Manager.IsActive;
+        if (!isS1 && !isS2) return true;
 
         _bypassRecursion = true;
         try
         {
-            // Grab a clean modern LevelData instance (NewAdvanture 1) and reconfigure it for AbyssS1
+            // Grab a clean modern LevelData instance (NewAdvanture 1) and reconfigure it for Abyss S1/S2
             if (GameLevelMgr.TryGetLevelData(LevelType.NewAdvanture, 1, out var baseData) && baseData != null)
             {
-                AbyssS1.ConfigureLevelData(baseData);
+                if (isS2)
+                    Season2.AbyssS2Manager.ConfigureLevelData(baseData);
+                else
+                    AbyssS1.ConfigureLevelData(baseData);
                 levelData = baseData;
                 __result = true;
                 return false;
@@ -247,8 +379,11 @@ public static class S1LevelDataOverride1ArgPatch
 {
     private static void Postfix(ref bool __result, ref GameLevelData levelData)
     {
-        if (!AbyssS1.IsActive || !__result || levelData == null) return;
-        AbyssS1.ConfigureLevelData(levelData);
+        if (!__result || levelData == null) return;
+        if (AbyssS1.IsActive)
+            AbyssS1.ConfigureLevelData(levelData);
+        else if (Season2.AbyssS2Manager.IsActive)
+            Season2.AbyssS2Manager.ConfigureLevelData(levelData);
     }
 
     private static System.Reflection.MethodBase? TargetMethod()
@@ -267,9 +402,17 @@ public static class AbyssS1VictoryPatch
 {
     private static bool Prefix()
     {
-        if (!AbyssS1.IsActive) return true;
-        AbyssS1.HandleFloorVictory();
-        return false;
+        if (AbyssS1.IsActive)
+        {
+            AbyssS1.HandleFloorVictory();
+            return false;
+        }
+        if (Season2.AbyssS2Manager.IsActive)
+        {
+            Season2.AbyssS2Manager.HandleFloorVictory();
+            return false;
+        }
+        return true;
     }
 }
 
@@ -278,8 +421,16 @@ public static class AbyssS1PrizeVictoryPatch
 {
     private static bool Prefix()
     {
-        if (!AbyssS1.IsActive) return true;
-        AbyssS1.HandleFloorVictory();
-        return false;
+        if (AbyssS1.IsActive)
+        {
+            AbyssS1.HandleFloorVictory();
+            return false;
+        }
+        if (Season2.AbyssS2Manager.IsActive)
+        {
+            Season2.AbyssS2Manager.HandleFloorVictory();
+            return false;
+        }
+        return true;
     }
 }
