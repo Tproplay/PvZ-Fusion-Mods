@@ -368,3 +368,6 @@ BringBackAchievements/Old Version/
 
 # Research files
 Research/
+
+# Agent files
+.agent/
