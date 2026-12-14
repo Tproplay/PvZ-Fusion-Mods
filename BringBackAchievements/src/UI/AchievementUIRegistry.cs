@@ -15,7 +15,7 @@ public static class AchievementUIRegistry
     private static TMP_FontAsset? _cachedGameFont;
     private static TMP_FontAsset? _cachedEnglishFont;
     private static GameObject? _activeMenuObj;
-    private static GameObject? _hiddenMainMenuObj;
+    private static bool _mainMenuWasDestroyed;
 
     public static bool IsMenuOpen => _activeMenuObj != null && _activeMenuObj.activeSelf;
 
@@ -145,18 +145,28 @@ public static class AchievementUIRegistry
     {
         RegisterAll();
 
-        var mainMenu = Resources.FindObjectsOfTypeAll<MainMenu>();
-        if (mainMenu != null)
+        if (!_mainMenuWasDestroyed)
         {
-            foreach (var mm in mainMenu)
+            GameObject? mainMenuGo = null;
+            var mainMenus = Resources.FindObjectsOfTypeAll<MainMenu>();
+            if (mainMenus != null)
             {
-                if (mm != null && mm.gameObject.activeInHierarchy)
+                foreach (var mm in mainMenus)
                 {
-                    AchievementLocalization.DetectLanguage(mm.gameObject);
-                    _hiddenMainMenuObj = mm.gameObject;
-                    _hiddenMainMenuObj.SetActive(false);
-                    break;
+                    if (mm != null && mm.gameObject.activeInHierarchy)
+                    {
+                        AchievementLocalization.DetectLanguage(mm.gameObject);
+                        mainMenuGo = mm.gameObject;
+                        break;
+                    }
                 }
+            }
+
+            mainMenuGo ??= GameObject.Find("MainMenu(Clone)");
+            if (mainMenuGo != null)
+            {
+                UnityEngine.Object.Destroy(mainMenuGo);
+                _mainMenuWasDestroyed = true;
             }
         }
 
@@ -205,17 +215,15 @@ public static class AchievementUIRegistry
             _activeMenuObj.SetActive(false);
         }
 
-        if (_hiddenMainMenuObj != null)
+        if (_mainMenuWasDestroyed)
         {
-            _hiddenMainMenuObj.SetActive(true);
-            var achEnter = FindDeep(_hiddenMainMenuObj.transform, "AchievementsEnter");
-            var nb2 = FindDeep(_hiddenMainMenuObj.transform, "Nameboard2");
-            if (achEnter != null && nb2 != null && achEnter.parent == nb2.parent)
-                achEnter.SetSiblingIndex(nb2.GetSiblingIndex());
-            _hiddenMainMenuObj = null;
+            _mainMenuWasDestroyed = false;
+            try { UIMgr.EnterMainMenu(); } catch { }
         }
-
-        try { GameAPP.Instance?.PlayMusic(MusicType.MainMenu); } catch { }
+        else
+        {
+            try { GameAPP.Instance?.PlayMusic(MusicType.MainMenu); } catch { }
+        }
     }
 
     public static Transform? FindDeep(Transform root, string name)
