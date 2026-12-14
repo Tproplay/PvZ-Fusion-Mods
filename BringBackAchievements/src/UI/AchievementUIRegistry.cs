@@ -145,30 +145,7 @@ public static class AchievementUIRegistry
     {
         RegisterAll();
 
-        if (!_mainMenuWasDestroyed)
-        {
-            GameObject? mainMenuGo = null;
-            var mainMenus = Resources.FindObjectsOfTypeAll<MainMenu>();
-            if (mainMenus != null)
-            {
-                foreach (var mm in mainMenus)
-                {
-                    if (mm != null && mm.gameObject.activeInHierarchy)
-                    {
-                        AchievementLocalization.DetectLanguage(mm.gameObject);
-                        mainMenuGo = mm.gameObject;
-                        break;
-                    }
-                }
-            }
-
-            mainMenuGo ??= GameObject.Find("MainMenu(Clone)");
-            if (mainMenuGo != null)
-            {
-                UnityEngine.Object.Destroy(mainMenuGo);
-                _mainMenuWasDestroyed = true;
-            }
-        }
+        SetMainMenuBlocked(true);
 
         try { GameAPP.Instance?.PlayMusic(MusicType.SelectCard); } catch { }
 
@@ -215,15 +192,59 @@ public static class AchievementUIRegistry
             _activeMenuObj.SetActive(false);
         }
 
-        if (_mainMenuWasDestroyed)
+        SetMainMenuBlocked(false);
+    }
+
+    private static void SetMainMenuBlocked(bool blocked)
+    {
+        if (blocked)
+        {
+            if (_mainMenuWasDestroyed) return;
+
+            var activeMainMenu = FindActiveMainMenu();
+            if (activeMainMenu != null)
+                AchievementLocalization.DetectLanguage(activeMainMenu);
+
+            var leftover = activeMainMenu ?? GameObject.Find("MainMenu(Clone)");
+            if (leftover == null) return;
+
+            // Pop through UIResourcesLoader first so menuStack doesn't hold a destroyed MainMenu
+            try { GameAPP.UIManager?.PopAll(); } catch { }
+
+            leftover = GameObject.Find("MainMenu(Clone)") ?? FindActiveMainMenu();
+            if (leftover != null)
+                UnityEngine.Object.Destroy(leftover);
+
+            _mainMenuWasDestroyed = true;
+        }
+        else if (_mainMenuWasDestroyed)
         {
             _mainMenuWasDestroyed = false;
             try { UIMgr.EnterMainMenu(); } catch { }
+
+            if (GameObject.Find("MainMenu(Clone)") == null && UnityEngine.Object.FindObjectOfType<MainMenu>() == null)
+            {
+                try { GameAPP.UIManager?.Push(UIType.MainMenu); } catch { }
+            }
         }
         else
         {
             try { GameAPP.Instance?.PlayMusic(MusicType.MainMenu); } catch { }
         }
+    }
+
+    private static GameObject? FindActiveMainMenu()
+    {
+        var mainMenus = Resources.FindObjectsOfTypeAll<MainMenu>();
+        if (mainMenus != null)
+        {
+            foreach (var mm in mainMenus)
+            {
+                if (mm != null && mm.gameObject.activeInHierarchy)
+                    return mm.gameObject;
+            }
+        }
+        return null;
     }
 
     public static Transform? FindDeep(Transform root, string name)
