@@ -17,8 +17,8 @@ public class AchievementMenu : MonoBehaviour
     private bool _isDragging;
     private Vector3 _lastMouseWorld;
     private const float DragSpeed = 1.0f;
-    private const float MinScale = 0.5f;
-    private const float MaxScale = 1.8f;
+    private const float MinScale = 0.25f;
+    private const float MaxScale = 1.4f;
 
     private void Awake()
     {
@@ -269,7 +269,27 @@ public class AchievementMenu : MonoBehaviour
         float scroll = Input.mouseScrollDelta.y;
         if (Mathf.Approximately(scroll, 0f)) return;
 
-        float nextScale = Mathf.Clamp(_activePage.localScale.x + scroll * 0.1f, MinScale, MaxScale);
+        float oldScale = _activePage.localScale.x;
+        float nextScale = Mathf.Clamp(oldScale * Mathf.Pow(1.15f, scroll), MinScale, MaxScale);
+        if (Mathf.Approximately(nextScale, oldScale)) return;
+
+        var parentRt = _activePage.parent != null ? _activePage.parent.GetComponent<RectTransform>() : null;
+        if (parentRt != null)
+        {
+            var canvas = GetComponentInParent<Canvas>();
+            Camera? cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? canvas.worldCamera
+                : null;
+
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRt, Input.mousePosition, cam, out Vector2 mouseInParent))
+            {
+                float ratio = nextScale / oldScale;
+                Vector3 localPos = _activePage.localPosition;
+                Vector2 shifted = mouseInParent - (mouseInParent - new Vector2(localPos.x, localPos.y)) * ratio;
+                _activePage.localPosition = new Vector3(shifted.x, shifted.y, localPos.z);
+            }
+        }
+
         _activePage.localScale = new Vector3(nextScale, nextScale, 1f);
     }
 }

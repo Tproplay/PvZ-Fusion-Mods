@@ -2,8 +2,7 @@
   "ui": {
     "windowTitle": "Achievements",
     "back": "Back",
-    "toastHeader": "Achievement Made:",
-    "unlockedBanner": "Achievement Made: ",
+    "unlockedBanner": "Achievement Unlocked: ",
     "lockedTitle": "???",
     "lockedDescription": "Unlock the previous achievement first.",
     "categories": {
