@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
-using System.Text.Json;
+using Newtonsoft.Json;
 
 namespace BringBackAchievements.Data;
 
@@ -67,10 +67,7 @@ public static class AchievementManifest
 
         try
         {
-            var payload = JsonSerializer.Deserialize<AchievementManifestPayload>(json, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
+            var payload = JsonConvert.DeserializeObject<AchievementManifestPayload>(json);
             if (payload == null) return;
 
             _categories.Clear();

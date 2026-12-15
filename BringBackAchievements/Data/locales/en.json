@@ -31,7 +31,7 @@
     },
     "adv_wallnut": {
       "title": "Defense",
-      "description": "Unlock Wall-nut"
+      "description": "Plant a Wall-nut"
     },
     "adv_peanut": {
       "title": "It Shoots!",
@@ -42,8 +42,8 @@
       "description": "Fuse two Wall-nuts"
     },
     "adv_sunnut": {
-      "title": "It Helps Economy!",
-      "description": "Fuse a Wall-nut and a Sunflower"
+      "title": "It Pays Back!",
+      "description": "Fuse a Wall-nut with a Sunflower"
     }
   }
 }

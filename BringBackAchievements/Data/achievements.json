@@ -65,7 +65,7 @@
       "requires": ["adv_wallnut"],
       "trigger": {
         "type": "plant_created",
-        "plants": ["TallNut", "BigWallNut"]
+        "plants": ["BigWallNut"]
       }
     },
     {

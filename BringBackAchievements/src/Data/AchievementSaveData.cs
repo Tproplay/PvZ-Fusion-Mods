@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
+using Newtonsoft.Json;
 
 namespace BringBackAchievements.Data;
 
@@ -35,7 +35,7 @@ public static class AchievementSaveData
             if (!File.Exists(path)) return;
 
             string json = File.ReadAllText(path);
-            var payload = JsonSerializer.Deserialize<SavePayload>(json);
+            var payload = JsonConvert.DeserializeObject<SavePayload>(json);
             if (payload?.Unlocked == null) return;
 
             foreach (string id in payload.Unlocked)
@@ -63,7 +63,7 @@ public static class AchievementSaveData
             foreach (string id in unlocked)
                 payload.Unlocked.Add(id);
 
-            string json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
+            string json = JsonConvert.SerializeObject(payload, Formatting.Indented);
             File.WriteAllText(path, json);
         }
         catch (Exception ex)

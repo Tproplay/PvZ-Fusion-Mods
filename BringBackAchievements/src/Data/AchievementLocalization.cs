@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
-using System.Text.Json;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace BringBackAchievements.Data;
@@ -131,10 +131,7 @@ public static class AchievementLocalization
 
     private static void ParseAndStore(string langCode, string json)
     {
-        var payload = JsonSerializer.Deserialize<LocalePayload>(json, new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true
-        });
+        var payload = JsonConvert.DeserializeObject<LocalePayload>(json);
         if (payload != null)
             _locales[langCode] = payload;
     }

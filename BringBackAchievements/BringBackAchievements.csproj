@@ -61,6 +61,9 @@
 		<Reference Include="0Harmony">
 			<HintPath>$(RefDir)\Melonloader\0Harmony.dll</HintPath>
 		</Reference>
+		<Reference Include="Newtonsoft.Json">
+			<HintPath>$(RefDir)\Melonloader\Newtonsoft.Json.dll</HintPath>
+		</Reference>
 	</ItemGroup>
 
 	<!-- MelonLoader References -->
