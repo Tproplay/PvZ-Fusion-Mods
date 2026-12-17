@@ -291,6 +291,16 @@ public static class AbyssUIRegistry
             _cachedDevelopMenu = go;
 
         go.transform.SetAsLastSibling();
+
+        foreach (var img in go.GetComponentsInChildren<Image>(true))
+        {
+            if (img != null && img.material != null && img.material.shader != null &&
+                img.material.shader.name.Contains("Error", StringComparison.OrdinalIgnoreCase))
+            {
+                img.material = null;
+            }
+        }
+
         BringBackAbyss.Data.AbyssLocalization.TranslateMenuTexts(go);
         AttachComponentForPrefab(go, prefabName);
         ApplyGameFont(go);

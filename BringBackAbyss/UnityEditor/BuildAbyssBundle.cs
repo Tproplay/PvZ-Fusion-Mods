@@ -1,42 +1,74 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 
 public static class BuildAbyssBundle
 {
-    [MenuItem("BringBackAbyss/Build AssetBundle (Windows)")]
-    public static void Build()
+    private const string DataRoot = @"C:\Users\Tproplay\Desktop\Visual studio\PvZ Fusion Mods\BringBackAbyss\Data";
+
+    [MenuItem("BringBackAbyss/Build Abyss S1 AssetBundle (Windows)")]
+    public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "BuildBundles/Windows", "Windows");
+
+    [MenuItem("BringBackAbyss/Build Abyss S1 AssetBundle (Android)")]
+    public static void BuildAndroid() => Build(BuildTarget.Android, "BuildBundles/Android", "Android");
+
+    [MenuItem("BringBackAbyss/Build All Bundles (Windows)")]
+    public static void BuildAllWindows()
     {
-        string[] assetPaths = new[]
+        BuildWindows();
+        BuildAbyssS2Bundle.BuildWindows();
+    }
+
+    [MenuItem("BringBackAbyss/Build All Bundles (Android)")]
+    public static void BuildAllAndroid()
+    {
+        BuildAndroid();
+        BuildAbyssS2Bundle.BuildAndroid();
+    }
+
+    public static void Build(BuildTarget target, string outDir, string platformFolder)
+    {
+        const string basePath = "Assets/Assets/BringBackAbyss/Season1/Resources";
+        string[] candidateAssets = new[]
         {
-            "Assets/Resources/ui/prefabs/AbyssMenu.prefab",
-            "Assets/Resources/ui/prefabs/AbyssMenu2.prefab",
-            "Assets/Resources/ui/prefabs/AbyssBagMenu.prefab",
-            "Assets/Resources/ui/prefabs/AbyssCheckInBag.prefab",
-            "Assets/Resources/ui/prefabs/AbyssCheckReset.prefab",
-            "Assets/Resources/ui/prefabs/AbyssCheckSellBuff.prefab",
-            "Assets/Resources/ui/prefabs/AbyssDevelopMenu.prefab",
-            "Assets/Resources/ui/prefabs/AbyssHelpMenu.prefab",
-            "Assets/Resources/ui/prefabs/AbyssSelectDifficulty.prefab",
-            "Assets/Resources/ui/prefabs/AbyssSettlementMenu.prefab",
-            "Assets/Resources/ui/prefabs/AbyssStoreMenu.prefab",
-            "Assets/Resources/ui/abyss/BuffIcon.prefab",
-            "Assets/Resources/ui/abyss/DevelopCard.prefab",
-            "Assets/Resources/ui/spirte/AbyssBuffBank.png",
-            "Assets/Resources/ui/spirte/深渊入口.prefab",
-            "Assets/Resources/ui/spirte/深渊入口.png"
+            basePath + "/ui/prefabs/AbyssMenu.prefab",
+            basePath + "/ui/prefabs/AbyssMenu2.prefab",
+            basePath + "/ui/prefabs/AbyssBagMenu.prefab",
+            basePath + "/ui/prefabs/AbyssCheckInBag.prefab",
+            basePath + "/ui/prefabs/AbyssCheckReset.prefab",
+            basePath + "/ui/prefabs/AbyssCheckSellBuff.prefab",
+            basePath + "/ui/prefabs/AbyssDevelopMenu.prefab",
+            basePath + "/ui/prefabs/AbyssHelpMenu.prefab",
+            basePath + "/ui/prefabs/AbyssSelectDifficulty.prefab",
+            basePath + "/ui/prefabs/AbyssSettlementMenu.prefab",
+            basePath + "/ui/prefabs/AbyssStoreMenu.prefab",
+            basePath + "/ui/abyss/BuffIcon.prefab",
+            basePath + "/ui/abyss/DevelopCard.prefab",
+            basePath + "/ui/spirte/AbyssBuffBank.png",
+            basePath + "/ui/spirte/深渊入口.prefab",
+            basePath + "/ui/spirte/深渊入口.png"
         };
 
-        var iconGuids = AssetDatabase.FindAssets("t:Sprite", new[] { "Assets/Resources/ui/abyss/icons" });
-        var allAssets = new System.Collections.Generic.List<string>(assetPaths);
-        foreach (var guid in iconGuids)
+        var allAssets = new List<string>();
+        foreach (var path in candidateAssets)
         {
-            string p = AssetDatabase.GUIDToAssetPath(guid);
-            if (!allAssets.Contains(p))
-                allAssets.Add(p);
+            if (File.Exists(path))
+                allAssets.Add(path);
         }
 
-        string outDir = "BuildBundles";
+        string iconsDir = basePath + "/ui/abyss/icons";
+        if (Directory.Exists(iconsDir))
+        {
+            var iconGuids = AssetDatabase.FindAssets("t:Sprite", new[] { iconsDir });
+            foreach (var guid in iconGuids)
+            {
+                string p = AssetDatabase.GUIDToAssetPath(guid);
+                if (!allAssets.Contains(p))
+                    allAssets.Add(p);
+            }
+        }
+
         if (!Directory.Exists(outDir))
             Directory.CreateDirectory(outDir);
 
@@ -50,9 +82,15 @@ public static class BuildAbyssBundle
             outDir,
             new[] { build },
             BuildAssetBundleOptions.ChunkBasedCompression,
-            BuildTarget.StandaloneWindows64);
+            target);
 
-        EditorUtility.RevealInFinder(Path.Combine(outDir, "abyss_ui.bundle"));
+        string builtPath = Path.Combine(outDir, "abyss_ui.bundle");
+        string destDir = Path.Combine(DataRoot, platformFolder);
+        if (!Directory.Exists(destDir))
+            Directory.CreateDirectory(destDir);
+        string destPath = Path.Combine(destDir, "abyss_ui.bundle");
+        File.Copy(builtPath, destPath, true);
+        EditorUtility.RevealInFinder(destPath);
     }
 }
 #endif

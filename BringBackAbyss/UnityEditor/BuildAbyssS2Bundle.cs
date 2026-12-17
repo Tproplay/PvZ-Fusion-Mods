@@ -5,8 +5,15 @@ using UnityEditor;
 
 public static class BuildAbyssS2Bundle
 {
+    private const string DataRoot = @"C:\Users\Tproplay\Desktop\Visual studio\PvZ Fusion Mods\BringBackAbyss\Data";
+
     [MenuItem("BringBackAbyss/Build Abyss S2 AssetBundle (Windows)")]
-    public static void Build()
+    public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "BuildBundles/Windows", "Windows");
+
+    [MenuItem("BringBackAbyss/Build Abyss S2 AssetBundle (Android)")]
+    public static void BuildAndroid() => Build(BuildTarget.Android, "BuildBundles/Android", "Android");
+
+    public static void Build(BuildTarget target, string outDir, string platformFolder)
     {
         const string basePath = "Assets/Assets/BringBackAbyss/Resources";
         string[] candidateAssets = new[]
@@ -31,7 +38,6 @@ public static class BuildAbyssS2Bundle
                 allAssets.Add(path);
         }
 
-        string outDir = "BuildBundles";
         if (!Directory.Exists(outDir))
             Directory.CreateDirectory(outDir);
 
@@ -45,9 +51,15 @@ public static class BuildAbyssS2Bundle
             outDir,
             new[] { build },
             BuildAssetBundleOptions.ChunkBasedCompression,
-            BuildTarget.StandaloneWindows64);
+            target);
 
-        EditorUtility.RevealInFinder(Path.Combine(outDir, "abyss_s2_ui.bundle"));
+        string builtPath = Path.Combine(outDir, "abyss_s2_ui.bundle");
+        string destDir = Path.Combine(DataRoot, platformFolder);
+        if (!Directory.Exists(destDir))
+            Directory.CreateDirectory(destDir);
+        string destPath = Path.Combine(destDir, "abyss_s2_ui.bundle");
+        File.Copy(builtPath, destPath, true);
+        EditorUtility.RevealInFinder(destPath);
     }
 }
 #endif

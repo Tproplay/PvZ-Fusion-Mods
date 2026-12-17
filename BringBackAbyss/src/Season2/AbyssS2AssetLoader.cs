@@ -20,6 +20,10 @@ public static class AbyssS2AssetLoader
         {
             var asm = Assembly.GetExecutingAssembly();
             string? modDir = Path.GetDirectoryName(asm.Location);
+#if BEPINEX
+            if (string.IsNullOrEmpty(modDir))
+                modDir = BepInEx.Paths.PluginPath;
+#endif
             if (!string.IsNullOrEmpty(modDir))
             {
                 string externalPath = Path.Combine(modDir, "abyss_s2_ui.bundle");
@@ -51,6 +55,9 @@ public static class AbyssS2AssetLoader
                     Core.LogInfo("Loaded S2 AssetBundle from embedded resource.");
                     return true;
                 }
+
+                Core.LogError("Embedded abyss_s2_ui.bundle failed to load (AssetBundle.LoadFromMemory returned null).");
+                return false;
             }
 
             Core.LogWarning("abyss_s2_ui.bundle not found!");

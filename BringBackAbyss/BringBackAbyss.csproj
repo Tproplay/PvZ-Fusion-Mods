@@ -10,7 +10,7 @@
 		<GenerateAssemblyInfo>false</GenerateAssemblyInfo>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-		<Configurations>melonloader;Bepinex</Configurations>
+		<Configurations>melonloader;Bepinex;Bepinex_Android</Configurations>
 	</PropertyGroup>
 
 	<PropertyGroup>
@@ -31,6 +31,11 @@
 		<DefineConstants>$(DefineConstants);BEPINEX</DefineConstants>
 	</PropertyGroup>
 
+	<PropertyGroup Condition="'$(Configuration)' == 'Bepinex_Android'">
+		<OutputPath>bin\$(Configuration)\</OutputPath>
+		<DefineConstants>$(DefineConstants);BEPINEX;ANDROID</DefineConstants>
+	</PropertyGroup>
+
 	<ItemDefinitionGroup>
 		<Reference>
 			<Private>false</Private>
@@ -43,18 +48,30 @@
 
 	<ItemGroup>
 		<Compile Remove="UnityEditor\**" />
-		<EmbeddedResource Include="Data\abyss_ui.bundle">
-			<LogicalName>BringBackAbyss.Assets.abyss_ui.bundle</LogicalName>
-		</EmbeddedResource>
-		<EmbeddedResource Include="Data\abyss_s2_ui.bundle">
-			<LogicalName>BringBackAbyss.Assets.abyss_s2_ui.bundle</LogicalName>
-		</EmbeddedResource>
 		<EmbeddedResource Include="Data\localization_en.json">
 			<LogicalName>BringBackAbyss.Data.localization_en.json</LogicalName>
 		</EmbeddedResource>
 		<Reference Include="0Harmony">
 			<HintPath>$(RefDir)\Melonloader\0Harmony.dll</HintPath>
 		</Reference>
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(Configuration)' != 'Bepinex_Android'">
+		<EmbeddedResource Include="Data\Windows\abyss_ui.bundle">
+			<LogicalName>BringBackAbyss.Assets.abyss_ui.bundle</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="Data\Windows\abyss_s2_ui.bundle">
+			<LogicalName>BringBackAbyss.Assets.abyss_s2_ui.bundle</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(Configuration)' == 'Bepinex_Android'">
+		<EmbeddedResource Include="Data\Android\abyss_ui.bundle">
+			<LogicalName>BringBackAbyss.Assets.abyss_ui.bundle</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="Data\Android\abyss_s2_ui.bundle">
+			<LogicalName>BringBackAbyss.Assets.abyss_s2_ui.bundle</LogicalName>
+		</EmbeddedResource>
 	</ItemGroup>
 
 	<!-- MelonLoader References -->
@@ -119,7 +136,7 @@
 	</ItemGroup>
 
 	<!-- BepInEx References -->
-	<ItemGroup Condition="'$(Configuration)' == 'Bepinex'">
+	<ItemGroup Condition="'$(Configuration)' == 'Bepinex' Or '$(Configuration)' == 'Bepinex_Android'">
 		<Reference Include="BepInEx.Core">
 			<HintPath>$(RefDir)\Bepinex\BepInEx.Core.dll</HintPath>
 		</Reference>
